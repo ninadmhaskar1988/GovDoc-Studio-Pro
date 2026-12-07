@@ -6,6 +6,34 @@
 Use Online (No Install — Mobile & PC) - 
 [https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro]
 
+## How to Use
+
+### Option 1: Use Online (No Install — Mobile & PC)
+👉 **[Open GovDoc Studio Pro Web App](https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro/)**
+
+---
+
+### Option 2: Windows PC App — Run from Source (Python)
+ 👉 **[Open `desktop_app` Folder](./desktop_app)**
+
+#### Prerequisites
+- **Windows 10 / 11**
+- **Python 3.10 or higher** installed with **"Add Python to PATH"** checked
+
+#### How to Run `GovDoc Studio.py`
+
+1. **Download or clone this repository** and open the `desktop_app` folder:
+   ```bash
+   cd desktop_app
+
+2. Install the required Python packages:
+
+   pip install -r requirements.txt
+
+3.  Run the application:
+
+   python "GovDoc_Studio_Pro.py"
+
 
 
 # GovDoc Studio Pro
