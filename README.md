@@ -6,12 +6,6 @@
 Use Online (No Install — Mobile & PC) - 
 [https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro]
 
-## How to Use
-
-Use Online (No Install — Mobile & PC)
-👉 **[Open GovDoc Studio Pro Web App](https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro/)**
-
-
 
 # GovDoc Studio Pro
 
