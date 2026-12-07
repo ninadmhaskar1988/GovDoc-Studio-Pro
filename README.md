@@ -2,7 +2,8 @@
 <img width="1165" height="931" alt="2" src="https://github.com/user-attachments/assets/5f7d43e7-6b0c-4fba-aac4-68d11883169d" />
 <img width="1116" height="841" alt="3" src="https://github.com/user-attachments/assets/434ac5b1-3bbd-4632-b352-b398b9bc71e7" />
 
-Option 1: Use Online (No Install — Mobile & PC) - [https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro](https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro/)
+Option 1: Use Online (No Install — Mobile & PC) - 
+[https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro]
 
 Option 2: Download Windows PC App (100% Offline) → Releases ची लिंक (आणि डेव्हलपर्ससाठी desktop_app/ फोल्डरची लिंक).
 
