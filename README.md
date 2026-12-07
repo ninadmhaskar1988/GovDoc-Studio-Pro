@@ -2,11 +2,35 @@
 <img width="1165" height="931" alt="2" src="https://github.com/user-attachments/assets/5f7d43e7-6b0c-4fba-aac4-68d11883169d" />
 <img width="1116" height="841" alt="3" src="https://github.com/user-attachments/assets/434ac5b1-3bbd-4632-b352-b398b9bc71e7" />
 
-Option 1: Use Online (No Install — Mobile & PC) - 
+Option 1: 
+
+Use Online (No Install — Mobile & PC) - 
 [https://ninadmhaskar1988.github.io/GovDoc-Studio-Pro]
 
-Option 2: Download Windows PC App (100% Offline) → Releases ची लिंक (आणि डेव्हलपर्ससाठी desktop_app/ फोल्डरची लिंक).
+Option 2:
 
+## Windows PC App — Run from Source (Python)
+
+If you prefer running the Python source code directly instead of the `.exe`, all desktop app files are available here:
+👉 **[Open `desktop_app` Folder](./desktop_app)**
+
+### Prerequisites
+- **Windows 10 / 11**
+- **Python 3.10 or higher** installed with **"Add Python to PATH"** checked
+
+### How to Run `GovDoc Studio.py`
+
+1. **Download or clone this repository** and open the `desktop_app` folder:
+   ```bash
+   cd desktop_app
+
+   **Install the required Python packages:**
+   
+pip install -r requirements.txt
+
+Run the application:
+
+python "GovDoc Studio.py"
 
 
 # GovDoc Studio Pro
