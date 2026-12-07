@@ -27,11 +27,9 @@ Use Online (No Install — Mobile & PC) -
    cd desktop_app
 
 2. Install the required Python packages:
-
    pip install -r requirements.txt
 
 3.  Run the application:
-
    python "GovDoc_Studio_Pro.py"
 
 
