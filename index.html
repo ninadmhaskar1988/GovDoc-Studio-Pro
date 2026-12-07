@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GovDoc Studio Pro — Free Online Document Editor</title>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    :root {
+      --bg: #F6F1E3;
+      --surface: #FFFDF7;
+      --ink: #141414;
+      --accent: #FFD23F;
+      --accent-2: #7CE0C3;
+      --accent-3: #C9B6FF;
+      --danger: #FF6B6B;
+      --ok: #D8F8E1;
+      --warn: #FFE0E0;
+      --border: 3px solid #141414;
+      --shadow: 5px 5px 0px #141414;
+    }
+
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; padding: 14px; background: var(--bg); color: var(--ink); max-width: 1320px; margin-inline: auto; }
+
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--surface); border: var(--border); box-shadow: var(--shadow);
+      padding: 12px 18px; margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .title { font-size: 19px; font-weight: 900; margin: 0; }
+    .top-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      background: var(--accent-2); border: 2px solid #141414;
+      padding: 4px 10px; font-weight: 800; font-size: 12px;
+    }
+    .lang-bar { display: flex; border: 2.5px solid #141414; background: #FFF; }
+    .lang-btn {
+      border: none; background: transparent; padding: 5px 10px;
+      font-weight: 800; font-size: 12px; cursor: pointer;
+    }
+    .lang-btn.active { background: var(--accent); }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .tab-btn {
+      background: var(--surface); border: var(--border); box-shadow: 4px 4px 0 #141414;
+      padding: 9px 14px; font-weight: 800; cursor: pointer; font-size: 13px;
+    }
+    .tab-btn.active { background: var(--accent); transform: translate(-1px, -1px); }
+
+    .grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .grid, .grid-2 { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--surface); border: var(--border); box-shadow: var(--shadow); padding: 15px;
+      margin-bottom: 14px;
+    }
+    .panel-hdr {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border-bottom: 2px solid #141414; padding-bottom: 6px; margin-bottom: 10px;
+    }
+    .panel-hdr h3 { margin: 0; font-size: 15px; font-weight: 900; }
+
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 9px; }
+    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 9px; }
+    .row-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 9px; }
+    @media (max-width: 600px) { .row, .row-3, .row-4 { grid-template-columns: 1fr; } }
+
+    label { display: block; font-size: 12px; font-weight: 800; margin-bottom: 3px; }
+    input, select {
+      width: 100%; padding: 7px 9px; border: 2.5px solid #141414;
+      background: #FFF; font-weight: 700; font-size: 13px;
+    }
+    input[type="color"] { padding: 2px; height: 35px; cursor: pointer; }
+    input[type="checkbox"] { width: 17px; height: 17px; cursor: pointer; }
+    input[type="file"].hidden-file { display: none; }
+
+    .btn {
+      border: 2.5px solid #141414; box-shadow: 3px 3px 0 #141414;
+      background: var(--accent); color: var(--ink); font-weight: 800;
+      padding: 8px 12px; cursor: pointer; margin-top: 5px; margin-right: 5px; font-size: 12.5px;
+    }
+    .btn.secondary { background: var(--accent-2); }
+    .btn.purple { background: var(--accent-3); }
+    .btn.danger { background: var(--danger); color: #fff; }
+    .btn.sm { padding: 4px 9px; margin: 0 2px; font-size: 12px; }
+    .btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #141414; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .drop-zone {
+      border: 3px dashed #141414; background: #FAF6EA; padding: 14px; text-align: center;
+      font-weight: 800; font-size: 13px; margin-bottom: 10px; cursor: pointer;
+    }
+    .drop-zone.dragover { background: var(--accent); }
+
+    .canvas-wrap {
+      border: 2.5px solid #141414;
+      background: repeating-conic-gradient(#e8e4d8 0% 25%, #fffdf7 0% 50%) 50% / 16px 16px;
+      min-height: 210px; display: flex; align-items: center; justify-content: center;
+      padding: 8px; margin-bottom: 8px; user-select: none; touch-action: none;
+    }
+    canvas#cropCanvas { max-width: 100%; cursor: crosshair; display: none; border: 2px solid #141414; }
+
+    .preview-box {
+      border: 2.5px dashed #141414; min-height: 180px; display: flex;
+      align-items: center; justify-content: center; background: #FAF6EA;
+      padding: 10px; margin-bottom: 8px;
+    }
+    .preview-box img { max-width: 100%; max-height: 340px; border: 2px solid #141414; image-rendering: auto; }
+
+    .meta {
+      background: var(--bg); border: 2px solid #141414; padding: 8px 10px;
+      font-size: 12px; font-weight: 700; margin: 7px 0; word-break: break-all;
+    }
+    .note-bar {
+      background: #FFF3B0; border: 2px solid #141414; padding: 7px 10px;
+      font-size: 12px; font-weight: 800; margin-bottom: 10px;
+    }
+
+    .validator-box { border: 2.5px solid #141414; padding: 9px 10px; margin-top: 8px; background: #FFF; }
+    .val-item { padding: 5px 8px; margin-bottom: 5px; font-size: 12px; font-weight: 800; border: 2px solid #141414; }
+    .val-ok { background: var(--ok); }
+    .val-bad { background: var(--warn); }
+
+    ul.file-list { list-style: none; padding: 0; margin: 10px 0; }
+    ul.file-list li {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      border: 2px solid #141414; background: #FFF; padding: 6px 10px;
+      margin-bottom: 6px; font-size: 12px; font-weight: 700;
+    }
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(20, 20, 20, 0.55);
+      display: flex; align-items: center; justify-content: center; z-index: 9999;
+    }
+    .modal-card {
+      width: min(760px, 94vw); max-height: 86vh; overflow-y: auto;
+      background: var(--surface); border: var(--border); box-shadow: 7px 7px 0 #141414; padding: 18px;
+    }
+    .modal-card h3 {
+      margin: 0 0 8px 0; font-size: 16px; font-weight: 900;
+      border-bottom: 2px solid #141414; padding-bottom: 6px;
+    }
+
+    .kit-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px; margin: 10px 0;
+    }
+    .kit-card {
+      border: 2.5px solid #141414; background: #FFF; padding: 8px;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .kit-thumb {
+      height: 110px; background: #FAF6EA; border: 2px solid #141414;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      font-weight: 900; font-size: 13px;
+    }
+    .kit-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .kit-card-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .kit-name { font-size: 11.5px; font-weight: 800; word-break: break-all; }
+
+    .footer-note {
+      text-align: center; font-size: 12px; font-weight: 800; margin-top: 16px; padding: 10px;
+      background: var(--surface); border: 2px solid #141414;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1 class="title" data-i18n="appTitle">GovDoc Studio Pro</h1>
+    <div class="top-right">
+      <div class="lang-bar">
+        <button class="lang-btn" id="langEn" onclick="setLang('en')">English</button>
+        <button class="lang-btn" id="langHi" onclick="setLang('hi')">हिंदी</button>
+        <button class="lang-btn" id="langMr" onclick="setLang('mr')">मराठी</button>
+      </div>
+      <span class="badge" data-i18n="offlineBadge">100% PRIVATE • BROWSER ONLY</span>
+    </div>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input type="file" id="photoInput" class="hidden-file" accept="image/*" onchange="onPhotoFileSelected(this)" />
+  <input type="file" id="sheetPhotoInput" class="hidden-file" accept="image/*" onchange="onSheetPhotoSelected(this)" />
+  <input type="file" id="idFrontInput" class="hidden-file" accept="image/*" onchange="onIdFrontSelected(this)" />
+  <input type="file" id="idBackInput" class="hidden-file" accept="image/*" onchange="onIdBackSelected(this)" />
+  <input type="file" id="pdfMergeInput" class="hidden-file" accept="image/*,.pdf" multiple onchange="onPdfMergeFilesSelected(this)" />
+  <input type="file" id="pdfToJpgInput" class="hidden-file" accept=".pdf" onchange="onPdfToJpgSelected(this)" />
+  <input type="file" id="pdfSplitInput" class="hidden-file" accept=".pdf" onchange="onPdfSplitSelected(this)" />
+  <input type="file" id="strictJpgInput" class="hidden-file" accept="image/*" multiple onchange="onStrictJpgSelected(this)" />
+  <input type="file" id="kitExtraInput" class="hidden-file" accept="image/*,.pdf" multiple onchange="onKitExtraSelected(this)" />
+
+  <!-- Documents Kit Preview Modal -->
+  <div id="kitPreviewModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h3 data-i18n="hdrKitModal">Preview & Select Documents for ZIP</h3>
+      <div class="kit-grid" id="kitModalGrid"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+        <button class="btn danger" onclick="closeKitModal()" data-i18n="btnCancel">Cancel</button>
+        <button class="btn secondary" onclick="confirmExportKitZip()" data-i18n="btnConfirmZip">Confirm & Save ZIP</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabPhotoBtn" onclick="switchTab('photo')" data-i18n="tabPhoto">1. Photo & Sign</button>
+    <button class="tab-btn" id="tabSheetBtn" onclick="switchTab('sheet')" data-i18n="tabSheet">2. Print Sheet & ID Card</button>
+    <button class="tab-btn" id="tabPdfBtn" onclick="switchTab('pdf')" data-i18n="tabPdf">3. PDF Studio</button>
+    <button class="tab-btn" id="tabUtilBtn" onclick="switchTab('util')" data-i18n="tabUtil">4. Utilities & Documents Kit</button>
+  </div>
+
+  <!-- TAB 1: PHOTO & SIGN -->
+  <div id="photoSection" class="grid">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h3 data-i18n="hdrPhotoPanel">Photo & Signature Editor</h3>
+        <button class="btn danger sm" onclick="resetPhotoSection()" data-i18n="btnReset">Reset</button>
+      </div>
+
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('photoInput').click()" data-i18n="dropZone">
+        Drag & Drop photo here or click to browse
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <button class="btn purple" id="aiBgBtn" onclick="runAiBgRemove()" data-i18n="btnAiBg">Remove Background (AI)</button>
+        <button class="btn" onclick="rotatePhoto(-90)">↺ 90°</button>
+        <button class="btn" onclick="rotatePhoto(90)">↻ 90°</button>
+        <button class="btn danger" onclick="resetCrop()" data-i18n="btnResetCrop">Reset Crop</button>
+      </div>
+
+      <div class="note-bar" id="presetNote">-</div>
+
+      <div class="row">
+        <div>
+          <label data-i18n="lblPreset">Exam Preset</label>
+          <select id="presetSelect" onchange="applyPreset(true)">
+            <option value="MPSC_PHOTO">MPSC Photo (128×160)</option>
+            <option value="MPSC_SIGN">MPSC Sign (128×55)</option>
+            <option value="UPSC_PHOTO">UPSC Photo (400×400)</option>
+            <option value="UPSC_SIGN">UPSC Sign (400×400)</option>
+            <option value="SSC_SIGN">SSC 2026 Sign (709×236)</option>
+            <option value="SSC_PHOTO">SSC Photo (350×450)</option>
+            <option value="IBPS_PHOTO">IBPS / SBI Photo (200×230)</option>
+            <option value="IBPS_SIGN">IBPS / SBI Sign (140×60)</option>
+            <option value="IBPS_THUMB">IBPS Left Thumb (240×240)</option>
+            <option value="IBPS_DECLARATION">IBPS Declaration (800×400)</option>
+            <option value="RRB_SIGN">RRB Sign (200×80)</option>
+            <option value="MH_POLICE_PHOTO">MH Police Photo (200×230)</option>
+            <option value="MH_POLICE_SIGN">MH Police Sign (140×60)</option>
+            <option value="PASSPORT_35X45">Passport 35×45mm</option>
+            <option value="CUSTOM">Manual / Original</option>
+          </select>
+        </div>
+        <div>
+          <label data-i18n="lblTargetKb">Target Size (KB)</label>
+          <input type="number" id="targetKb" value="35" min="5" max="10000" />
+        </div>
+      </div>
+
+      <div class="row-3">
+        <div><label data-i18n="lblWidth">Width (px)</label><input type="number" id="widthPx" value="128" min="20" max="5000" /></div>
+        <div><label data-i18n="lblHeight">Height (px)</label><input type="number" id="heightPx" value="160" min="20" max="5000" /></div>
+        <div>
+          <label data-i18n="lblDpi">DPI</label>
+          <input type="number" id="dpiInput" list="dpiList" value="200" min="72" max="1200" />
+          <datalist id="dpiList"><option value="96"></option><option value="150"></option><option value="200"></option><option value="300"></option><option value="600"></option></datalist>
+        </div>
+      </div>
+
+      <div class="row">
+        <div><label data-i18n="lblNamePhoto">Name on Photo</label><input type="text" id="nameText" placeholder="RAVI PATIL" /></div>
+        <div><label data-i18n="lblDatePhoto">Date on Photo</label><input type="text" id="dateText" placeholder="06-12-2026" /></div>
+      </div>
+
+      <div class="row-3">
+        <div>
+          <label data-i18n="lblBgColor">Background</label>
+          <select id="bgMode" onchange="toggleCustomBg(); if(srcImg) runPhotoProcess();">
+            <option value="white" data-i18n="optWhite">White</option>
+            <option value="lightblue" data-i18n="optLightBlue">Light Blue</option>
+            <option value="passportblue" data-i18n="optPassBlue">Passport Blue</option>
+            <option value="gray" data-i18n="optGray">Light Gray</option>
+            <option value="custom" data-i18n="optCustom">Custom</option>
+          </select>
+        </div>
+        <div id="customBgWrap" class="hidden">
+          <label data-i18n="lblCustomColor">Pick Color</label>
+          <input type="color" id="customBgColor" value="#ffffff" onchange="if(srcImg) runPhotoProcess();" />
+        </div>
+        <div>
+          <label data-i18n="lblFilter">Filter</label>
+          <select id="filterMode" onchange="toggleSigThresh(); if(srcImg) runPhotoProcess();">
+            <option value="none" data-i18n="optNone">None</option>
+            <option value="sig" data-i18n="optSigClean">Signature Clean</option>
+            <option value="doc" data-i18n="optDocScan">Document Scan</option>
+          </select>
+        </div>
+        <div id="sigThreshWrap" class="hidden">
+          <label data-i18n="lblThresh">Threshold</label>
+          <input type="number" id="sigThresh" value="175" min="50" max="240" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div><label data-i18n="lblFilename">Save Filename</label><input type="text" id="saveFileName" value="mpscphoto" oninput="updateValidator()" /></div>
+        <div style="display:flex;align-items:flex-end;gap:6px;">
+          <button class="btn" style="flex:1;" onclick="runPhotoProcess()" data-i18n="btnProcess">Process</button>
+          <button class="btn secondary" style="flex:1;" onclick="saveProcessedPhoto()" data-i18n="btnSaveJpg">Save JPG</button>
+        </div>
+      </div>
+
+      <div class="validator-box">
+        <label style="margin-bottom:6px;" data-i18n="lblValidator">Portal Validator</label>
+        <div id="validatorList"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr"><h3 data-i18n="hdrCrop">Interactive Crop</h3></div>
+      <div class="canvas-wrap">
+        <span id="canvasPlaceholder" data-i18n="cropPlaceholder">Load a photo to crop with mouse</span>
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="meta" id="srcInfo">-</div>
+
+      <div class="panel-hdr"><h3 data-i18n="hdrOutput">Output Preview</h3></div>
+      <div class="preview-box" id="previewBox"><span data-i18n="previewPlaceholder">Preview appears here</span></div>
+      <div class="meta" id="outMeta">-</div>
+    </div>
+  </div>
+
+  <!-- TAB 2: PRINT SHEET & ID CARD -->
+  <div id="sheetSection" class="hidden">
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 data-i18n="hdrPassSheet">Passport Print Sheet</h3>
+          <button class="btn danger sm" onclick="resetPassportSheet()" data-i18n="btnReset">Reset</button>
+        </div>
+
+        <button class="btn secondary" onclick="document.getElementById('sheetPhotoInput').click()" data-i18n="btnPickSheetPhoto">Select Photo</button>
+        <div class="meta" id="sheetPhotoInfo" data-i18n="sheetPhotoDefault">Uses Tab 1 photo by default, or select a photo here</div>
+
+        <div class="row">
+          <div>
+            <label data-i18n="lblPhotoPreset">Passport Size Preset</label>
+            <select id="sheetPhotoPreset" onchange="applySheetPhotoPreset()">
+              <option value="IN_PASS">Indian Passport / Exam (35 × 45 mm)</option>
+              <option value="STAMP">Stamp Size (20 × 25 mm)</option>
+              <option value="PAN">PAN Card Photo (25 × 35 mm)</option>
+              <option value="US_VISA">US / Visa Square (51 × 51 mm)</option>
+              <option value="MANUAL">Manual / Custom (mm)</option>
+            </select>
+          </div>
+          <div>
+            <label data-i18n="lblPaper">Paper Size</label>
+            <select id="sheetPaper" onchange="toggleCustomPaper()">
+              <option value="4x6">4×6 inch</option>
+              <option value="A4">A4</option>
+              <option value="CUSTOM">Custom (mm)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="customPaperRow" class="row hidden">
+          <div><label data-i18n="lblPaperW">Paper Width (mm)</label><input type="number" id="paperWMm" value="152.4" step="0.1" /></div>
+          <div><label data-i18n="lblPaperH">Paper Height (mm)</label><input type="number" id="paperHMm" value="101.6" step="0.1" /></div>
+        </div>
+
+        <div class="row-3">
+          <div><label data-i18n="lblPhotoW">Photo Width (mm)</label><input type="number" id="photoWMm" value="35" step="0.5" oninput="markSheetManual()" /></div>
+          <div><label data-i18n="lblPhotoH">Photo Height (mm)</label><input type="number" id="photoHMm" value="45" step="0.5" oninput="markSheetManual()" /></div>
+          <div><label data-i18n="lblCopies">Copies</label><input type="number" id="sheetCopies" value="8" min="1" max="100" /></div>
+        </div>
+
+        <div class="row-4">
+          <div><label data-i18n="lblDpi">DPI</label><input type="number" id="sheetDpi" value="300" min="100" max="600" /></div>
+          <div>
+            <label data-i18n="lblBorder">Cutting Border</label>
+            <select id="sheetBorder"><option value="true" data-i18n="optYes">Yes</option><option value="false" data-i18n="optNo">No</option></select>
+          </div>
+          <div><label data-i18n="lblGap">Gap (px)</label><input type="number" id="sheetGap" value="28" min="4" max="120" /></div>
+          <div><label data-i18n="lblMargin">Margin (px)</label><input type="number" id="sheetMargin" value="55" min="10" max="200" /></div>
+        </div>
+
+        <button class="btn" onclick="buildPrintSheet()" data-i18n="btnBuildSheet">Generate Sheet</button>
+        <button class="btn secondary" onclick="saveSheetJpg()" data-i18n="btnSaveJpg">Save JPG</button>
+        <button class="btn purple" onclick="saveSheetPdf()" data-i18n="btnSavePdf">Save PDF</button>
+        <div class="meta" id="sheetMeta">-</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><h3 data-i18n="hdrSheetPrev">Sheet Preview</h3></div>
+        <div class="preview-box" id="sheetPreviewBox" style="min-height:300px;"><span data-i18n="previewPlaceholder">Preview appears here</span></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 data-i18n="hdrIdCard">ID Card Print Maker</h3>
+          <button class="btn danger sm" onclick="resetIdCard()" data-i18n="btnReset">Reset</button>
+        </div>
+        <button class="btn secondary" onclick="document.getElementById('idFrontInput').click()" data-i18n="btnIdFront">Select Front</button>
+        <button class="btn secondary" onclick="document.getElementById('idBackInput').click()" data-i18n="btnIdBack">Select Back</button>
+        <div class="meta" id="idFrontInfo">-</div>
+        <div class="meta" id="idBackInfo">-</div>
+
+        <div class="row-3">
+          <div><label data-i18n="lblPaper">Paper Size</label><select id="idPaper"><option value="A4">A4</option><option value="4x6">4×6 inch</option></select></div>
+          <div>
+            <label data-i18n="lblLayout">Layout</label>
+            <select id="idLayout"><option value="side" data-i18n="optSide">Side by Side</option><option value="stack" data-i18n="optStack">Top & Bottom</option></select>
+          </div>
+          <div><label data-i18n="lblDpi">DPI</label><input type="number" id="idDpi" value="300" min="150" max="600" /></div>
+        </div>
+
+        <div class="row-4">
+          <div><label data-i18n="lblCardW">Card Width (mm)</label><input type="number" id="idWMm" value="85.6" step="0.1" /></div>
+          <div><label data-i18n="lblCardH">Card Height (mm)</label><input type="number" id="idHMm" value="54.0" step="0.1" /></div>
+          <div><label data-i18n="lblIdGap">Gap (mm)</label><input type="number" id="idGapMm" value="8.0" min="0" max="80" step="0.5" /></div>
+          <div>
+            <label data-i18n="lblBorder">Cutting Border</label>
+            <select id="idBorder"><option value="true" data-i18n="optYes">Yes</option><option value="false" data-i18n="optNo">No</option></select>
+          </div>
+        </div>
+
+        <button class="btn" onclick="buildIdSheet()" data-i18n="btnBuildId">Generate ID Sheet</button>
+        <button class="btn secondary" onclick="saveIdJpg()" data-i18n="btnSaveJpg">Save JPG</button>
+        <button class="btn purple" onclick="saveIdPdf()" data-i18n="btnSavePdf">Save PDF</button>
+        <div class="meta" id="idMeta">-</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr"><h3 data-i18n="hdrIdPrev">ID Card Preview</h3></div>
+        <div class="preview-box" id="idPreviewBox" style="min-height:280px;"><span data-i18n="previewPlaceholder">Preview appears here</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PDF STUDIO -->
+  <div id="pdfSection" class="hidden">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h3 data-i18n="hdrPdfMerge">PDF Merger & Compressor</h3>
+        <button class="btn danger sm" onclick="resetPdfMerger()" data-i18n="btnReset">Reset</button>
+      </div>
+      <button class="btn secondary" onclick="document.getElementById('pdfMergeInput').click()" data-i18n="btnAddFiles">Add Images / PDFs</button>
+      <button class="btn danger" onclick="clearPdfFiles()" data-i18n="btnClearList">Clear List</button>
+      <ul class="file-list" id="pdfFileList"></ul>
+
+      <div class="row">
+        <div><label data-i18n="lblQuality">Image Quality (30-95)</label><input type="number" id="pdfJpegQ" value="75" min="30" max="95" /></div>
+        <div style="display:flex;align-items:flex-end;gap:6px;">
+          <button class="btn" style="flex:1;" onclick="buildPdf()" data-i18n="btnBuildPdf">Build PDF</button>
+          <button class="btn secondary" style="flex:1;" onclick="savePdf()" data-i18n="btnSavePdf">Save PDF</button>
+        </div>
+      </div>
+      <div class="meta" id="pdfMeta">-</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 data-i18n="hdrPdf2Jpg">PDF to JPG Converter</h3>
+          <button class="btn danger sm" onclick="resetPdfToJpg()" data-i18n="btnReset">Reset</button>
+        </div>
+        <button class="btn secondary" onclick="document.getElementById('pdfToJpgInput').click()" data-i18n="btnPickPdf">Select PDF</button>
+        <div class="meta" id="pdfToJpgInfo">-</div>
+        <div class="row-3">
+          <div><label data-i18n="lblPagesAll">Pages (blank = all)</label><input type="text" id="p2jRange" placeholder="1-3" /></div>
+          <div><label data-i18n="lblTargetKb">Target KB</label><input type="number" id="p2jKb" value="150" min="15" max="2000" /></div>
+          <div><label data-i18n="lblScale">Scale (1-3)</label><input type="number" id="p2jScale" value="2" min="1" max="3" step="0.5" /></div>
+        </div>
+        <button class="btn" onclick="runPdfToJpg()" data-i18n="btnConvertSave">Convert & Save</button>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 data-i18n="hdrSplit">PDF Page Extractor</h3>
+          <button class="btn danger sm" onclick="resetSplitPdf()" data-i18n="btnReset">Reset</button>
+        </div>
+        <button class="btn secondary" onclick="document.getElementById('pdfSplitInput').click()" data-i18n="btnPickPdf">Select PDF</button>
+        <div class="meta" id="splitPathInfo">-</div>
+        <div class="row">
+          <div><label data-i18n="lblPageRange">Page Range</label><input type="text" id="splitRange" placeholder="1-2, 4" /></div>
+          <div style="display:flex;align-items:flex-end;"><button class="btn" onclick="runExtractPdf()" data-i18n="btnExtractSave">Extract & Save</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: UTILITIES & DOCUMENTS KIT -->
+  <div id="utilSection" class="hidden">
+    <div class="panel">
+      <div class="panel-hdr">
+        <h3 data-i18n="hdrStrictJpg">Strict JPG Converter & EXIF Cleaner</h3>
+        <button class="btn danger sm" onclick="resetStrictJpg()" data-i18n="btnReset">Reset</button>
+      </div>
+      <button class="btn secondary" onclick="document.getElementById('strictJpgInput').click()" data-i18n="btnPickImages">Select Images</button>
+      <div class="meta" id="strictJpgInfo">-</div>
+      <div class="row">
+        <div><label data-i18n="lblTargetKb">Target Size (KB)</label><input type="number" id="strictKb" value="100" min="10" max="5000" /></div>
+        <div style="display:flex;align-items:flex-end;"><button class="btn" onclick="runStrictJpg()" data-i18n="btnSaveCleanJpg">Save Clean JPG</button></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 data-i18n="hdrAgeCalc">Exact Age Calculator</h3>
+          <button class="btn danger sm" onclick="resetAgeCalc()" data-i18n="btnReset">Reset</button>
+        </div>
+        <div class="row">
+          <div>
+            <label data-i18n="lblDob">Date of Birth (DD/MM/YYYY)</label>
+            <input type="text" id="dobInput" placeholder="DD/MM/YYYY" maxlength="10" oninput="formatDateInput(this)" />
+          </div>
+          <div>
+            <label data-i18n="lblCutoff">Cut-off Date (DD/MM/YYYY)</label>
+            <input type="text" id="cutoffInput" placeholder="DD/MM/YYYY" maxlength="10" oninput="formatDateInput(this)" />
+          </div>
+        </div>
+        <button class="btn" onclick="calcAge()" data-i18n="btnCalcAge">Calculate Age</button>
+        <div class="meta" id="ageResult">-</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-hdr">
+          <h3 data-i18n="hdrCgpa">CGPA to Percentage</h3>
+          <button class="btn danger sm" onclick="resetCgpa()" data-i18n="btnReset">Reset</button>
+        </div>
+        <div class="row">
+          <div><label data-i18n="lblCgpa">CGPA</label><input type="number" step="0.01" id="cgpaInput" placeholder="8.4" /></div>
+          <div>
+            <label data-i18n="lblMult">Multiplier</label>
+            <input type="number" step="0.1" id="cgpaMult" list="cgpaList" value="9.5" />
+            <datalist id="cgpaList"><option value="9.5"></option><option value="10.0"></option><option value="8.9"></option></datalist>
+          </div>
+        </div>
+        <button class="btn" onclick="calcCgpa()" data-i18n="btnCalcCgpa">Calculate</button>
+        <div class="meta" id="cgpaResult">-</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-hdr">
+        <h3 data-i18n="hdrDocsKit">One-Click Documents Kit</h3>
+        <button class="btn danger sm" onclick="resetDocsKit()" data-i18n="btnReset">Reset</button>
+      </div>
+      <div>
+        <button class="btn" onclick="document.getElementById('kitExtraInput').click()" data-i18n="btnSelectKitFiles">Select Files</button>
+        <button class="btn secondary" onclick="openKitPreviewModal()" data-i18n="btnExportZip">Preview & Save ZIP</button>
+      </div>
+      <div class="kit-grid" id="kitInlineGrid"></div>
+    </div>
+  </div>
+
+  <div class="footer-note" data-i18n="footerNote">
+    100% Client-Side Tool: Your photos and documents never leave your device.
+  </div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    const PRESETS = {
+      MPSC_PHOTO: { width: 128, height: 160, min_kb: 20, max_kb: 50, default_kb: 35, dpi: 200, max_name: 10, filename: "mpscphoto", note: "MPSC: 125-130 x 150-170 px | 20-50 KB | Max 10 chars filename" },
+      MPSC_SIGN: { width: 128, height: 55, min_kb: 10, max_kb: 50, default_kb: 18, dpi: 200, max_name: 10, filename: "mpscsign", note: "MPSC: 125-130 x 50-60 px | 10-50 KB | Max 10 chars filename" },
+      UPSC_PHOTO: { width: 400, height: 400, min_kb: 20, max_kb: 100, default_kb: 80, dpi: 300, max_name: 40, filename: "upsc_photo", note: "UPSC: 350-500 px square | 20-100 KB | 300 DPI" },
+      UPSC_SIGN: { width: 400, height: 400, min_kb: 20, max_kb: 100, default_kb: 50, dpi: 300, max_name: 40, filename: "upsc_sign", note: "UPSC: 350-500 px square | 20-100 KB | 300 DPI" },
+      SSC_SIGN: { width: 709, height: 236, min_kb: 10, max_kb: 20, default_kb: 16, dpi: 300, max_name: 40, filename: "ssc_sign", note: "SSC 2026: 6x2 cm @ 300 DPI (709x236 px) | 10-20 KB" },
+      SSC_PHOTO: { width: 350, height: 450, min_kb: 20, max_kb: 50, default_kb: 35, dpi: 200, max_name: 40, filename: "ssc_photo", note: "SSC Standard: 350x450 px | 20-50 KB | 200 DPI" },
+      IBPS_PHOTO: { width: 200, height: 230, min_kb: 20, max_kb: 50, default_kb: 35, dpi: 200, max_name: 40, filename: "ibps_photo", note: "IBPS / SBI: 200x230 px | 20-50 KB | 200 DPI" },
+      IBPS_SIGN: { width: 140, height: 60, min_kb: 10, max_kb: 20, default_kb: 15, dpi: 200, max_name: 40, filename: "ibps_sign", note: "IBPS / SBI: 140x60 px | 10-20 KB | 200 DPI" },
+      IBPS_THUMB: { width: 240, height: 240, min_kb: 20, max_kb: 50, default_kb: 35, dpi: 200, max_name: 40, filename: "ibps_thumb", note: "IBPS: 240x240 px (3x3 cm) | 20-50 KB | 200 DPI" },
+      IBPS_DECLARATION: { width: 800, height: 400, min_kb: 50, max_kb: 100, default_kb: 80, dpi: 200, max_name: 40, filename: "ibps_decl", note: "IBPS: 800x400 px (10x5 cm) | 50-100 KB | 200 DPI" },
+      RRB_SIGN: { width: 200, height: 80, min_kb: 30, max_kb: 49, default_kb: 40, dpi: 200, max_name: 40, filename: "rrb_sign", note: "RRB 2026: Min 140x60 px | 30-49 KB | 100+ DPI" },
+      MH_POLICE_PHOTO: { width: 200, height: 230, min_kb: 20, max_kb: 50, default_kb: 35, dpi: 200, max_name: 40, filename: "police_photo", note: "MH Police: 200x230 px | 20-50 KB | 200 DPI" },
+      MH_POLICE_SIGN: { width: 140, height: 60, min_kb: 10, max_kb: 20, default_kb: 15, dpi: 200, max_name: 40, filename: "police_sign", note: "MH Police: 140x60 px | 10-20 KB | 200 DPI" },
+      PASSPORT_35X45: { width: 413, height: 531, min_kb: 20, max_kb: 300, default_kb: 150, dpi: 300, max_name: 40, filename: "passport_35x45", note: "Indian Passport: 35x45 mm @ 300 DPI (413x531 px)" },
+      CUSTOM: { width: 300, height: 350, min_kb: 5, max_kb: 5000, default_kb: 50, dpi: 200, max_name: 50, filename: "custom_doc", note: "Manual Mode: Original photo properties loaded" },
+    };
+
+    const SHEET_PHOTO_PRESETS = {
+      IN_PASS: { w: 35, h: 45 },
+      STAMP: { w: 20, h: 25 },
+      PAN: { w: 25, h: 35 },
+      US_VISA: { w: 51, h: 51 },
+    };
+
+    const BG_HEX = {
+      white: "#ffffff",
+      lightblue: "#d2e8ff",
+      passportblue: "#3b82f6",
+      gray: "#ebebeb",
+    };
+
+    const I18N = {
+      en: {
+        appTitle: "GovDoc Studio Pro",
+        offlineBadge: "100% PRIVATE • BROWSER ONLY",
+        tabPhoto: "1. Photo & Sign",
+        tabSheet: "2. Print Sheet & ID Card",
+        tabPdf: "3. PDF Studio",
+        tabUtil: "4. Utilities & Documents Kit",
+        hdrPhotoPanel: "Photo & Signature Editor",
+        btnReset: "Reset",
+        dropZone: "Drag & Drop photo here or click to browse",
+        btnAiBg: "Remove Background (AI)",
+        btnAiBusy: "Removing BG (AI)...",
+        aiFileProtoErr: "AI Background Remover needs HTTPS (GitHub Pages) or localhost. Run 'python -m http.server' or upload to GitHub Pages.",
+        btnResetCrop: "Reset Crop",
+        lblPreset: "Exam Preset",
+        lblTargetKb: "Target Size (KB)",
+        lblWidth: "Width (px)",
+        lblHeight: "Height (px)",
+        lblDpi: "DPI",
+        lblNamePhoto: "Name on Photo",
+        lblDatePhoto: "Date on Photo",
+        lblBgColor: "Background",
+        optWhite: "White",
+        optLightBlue: "Light Blue",
+        optPassBlue: "Passport Blue",
+        optGray: "Light Gray",
+        optCustom: "Custom Color",
+        lblCustomColor: "Pick Color",
+        lblFilter: "Filter",
+        optNone: "None",
+        optSigClean: "Signature Clean",
+        optDocScan: "Document Scan",
+        lblThresh: "Threshold",
+        lblFilename: "Save Filename",
+        btnProcess: "Process",
+        btnSaveJpg: "Save JPG",
+        btnSavePdf: "Save PDF",
+        lblValidator: "Portal Validator",
+        hdrCrop: "Interactive Crop",
+        cropPlaceholder: "Load a photo to crop with mouse",
+        hdrOutput: "Output Preview",
+        previewPlaceholder: "Preview appears here",
+        hdrPassSheet: "Passport Print Sheet",
+        btnPickSheetPhoto: "Select Photo",
+        sheetPhotoDefault: "Uses Tab 1 photo by default, or select a photo here",
+        lblPhotoPreset: "Passport Size Preset",
+        lblPaper: "Paper Size",
+        lblCopies: "Copies",
+        lblPaperW: "Paper Width (mm)",
+        lblPaperH: "Paper Height (mm)",
+        lblPhotoW: "Photo Width (mm)",
+        lblPhotoH: "Photo Height (mm)",
+        lblBorder: "Cutting Border",
+        optYes: "Yes",
+        optNo: "No",
+        lblGap: "Gap (px)",
+        lblMargin: "Margin (px)",
+        btnBuildSheet: "Generate Sheet",
+        hdrSheetPrev: "Sheet Preview",
+        hdrIdCard: "ID Card Print Maker",
+        btnIdFront: "Select Front",
+        btnIdBack: "Select Back",
+        lblLayout: "Layout",
+        optSide: "Side by Side",
+        optStack: "Top & Bottom",
+        lblCardW: "Card Width (mm)",
+        lblCardH: "Card Height (mm)",
+        lblIdGap: "Gap (mm)",
+        btnBuildId: "Generate ID Sheet",
+        hdrIdPrev: "ID Card Preview",
+        hdrPdfMerge: "PDF Merger & Compressor",
+        btnAddFiles: "Add Images / PDFs",
+        btnClearList: "Clear List",
+        lblQuality: "Image Quality (30-95)",
+        btnBuildPdf: "Build PDF",
+        hdrPdf2Jpg: "PDF to JPG Converter",
+        btnPickPdf: "Select PDF",
+        lblPagesAll: "Pages (blank = all)",
+        lblScale: "Scale (1-3)",
+        btnConvertSave: "Convert & Save",
+        hdrSplit: "PDF Page Extractor",
+        lblPageRange: "Page Range",
+        btnExtractSave: "Extract & Save",
+        hdrStrictJpg: "Strict JPG Converter & EXIF Cleaner",
+        btnPickImages: "Select Images",
+        btnSaveCleanJpg: "Save Clean JPG",
+        hdrAgeCalc: "Exact Age Calculator",
+        lblDob: "Date of Birth (DD/MM/YYYY)",
+        lblCutoff: "Cut-off Date (DD/MM/YYYY)",
+        btnCalcAge: "Calculate Age",
+        errBadDate: "Enter valid dates in DD/MM/YYYY format.",
+        errCutBeforeDob: "Cut-off date must be after Date of Birth.",
+        hdrCgpa: "CGPA to Percentage",
+        lblCgpa: "CGPA",
+        lblMult: "Multiplier",
+        btnCalcCgpa: "Calculate",
+        hdrDocsKit: "One-Click Documents Kit",
+        btnSelectKitFiles: "Select Files",
+        btnExportZip: "Preview & Save ZIP",
+        hdrKitModal: "Preview & Select Documents for ZIP",
+        btnCancel: "Cancel",
+        btnConfirmZip: "Confirm & Save ZIP",
+        kitEmpty: "No documents ready yet. Process files or click Select Files.",
+        footerNote: "100% Client-Side Tool: Your photos and documents never leave your device.",
+        origFmt: (w, h, kb) => `Original Photo: ${w}×${h} px | ${kb} KB`,
+        ageFmt: (y, m, d) => `Exact Age: ${y} Years, ${m} Months, ${d} Days`,
+        cgpaFmt: (p) => `Percentage: ${p}%`,
+        valSize: (kb, min, max) => `Size: ${kb} KB (Expected: ${min}-${max} KB)`,
+        valRes: (w, h, dpi) => `Resolution: ${w}×${h} px @ ${dpi} DPI`,
+        valName: (f, max) => `Filename: ${f}.jpg (No spaces, max ${max} chars)`,
+      },
+      hi: {
+        appTitle: "गवर्नमेंट डॉक स्टूडियो प्रो",
+        offlineBadge: "100% सुरक्षित • ब्राउज़र में",
+        tabPhoto: "1. फोटो और हस्ताक्षर",
+        tabSheet: "2. प्रिंट शीट और आईडी कार्ड",
+        tabPdf: "3. पीडीएफ स्टूडियो",
+        tabUtil: "4. टूल्स और डॉक्यूमेंट्स किट",
+        hdrPhotoPanel: "फोटो और हस्ताक्षर एडिटर",
+        btnReset: "रीसेट",
+        dropZone: "फोटो यहाँ खींचकर छोड़ें या क्लिक करके चुनें",
+        btnAiBg: "बैकग्राउंड हटाएं (AI)",
+        btnAiBusy: "AI बैकग्राउंड हटा रहा है...",
+        aiFileProtoErr: "AI बैकग्राउंड रिमूवर के लिए HTTPS (GitHub Pages) या localhost आवश्यक है।",
+        btnResetCrop: "क्रॉप रीसेट करें",
+        lblPreset: "परीक्षा प्रीसेट",
+        lblTargetKb: "लक्ष्य साइज (KB)",
+        lblWidth: "चौड़ाई (px)",
+        lblHeight: "ऊंचाई (px)",
+        lblDpi: "डीपीआई",
+        lblNamePhoto: "फोटो पर नाम",
+        lblDatePhoto: "फोटो पर तारीख",
+        lblBgColor: "बैकग्राउंड रंग",
+        optWhite: "सफेद",
+        optLightBlue: "हल्का नीला",
+        optPassBlue: "पासपोर्ट नीला",
+        optGray: "हल्का ग्रे",
+        optCustom: "कस्टम रंग",
+        lblCustomColor: "रंग चुनें",
+        lblFilter: "फिल्टर",
+        optNone: "कोई नहीं",
+        optSigClean: "हस्ताक्षर साफ करें",
+        optDocScan: "दस्तावेज़ स्कैन सुधारें",
+        lblThresh: "थ्रेशोल्ड",
+        lblFilename: "फाइल का नाम",
+        btnProcess: "प्रोसेस करें",
+        btnSaveJpg: "JPG सेव करें",
+        btnSavePdf: "PDF सेव करें",
+        lblValidator: "पोर्टल जांच",
+        hdrCrop: "माउस से क्रॉप करें",
+        cropPlaceholder: "क्रॉप करने के लिए फोटो चुनें",
+        hdrOutput: "अंतिम प्रीव्यू",
+        previewPlaceholder: "प्रीव्यू यहाँ दिखेगा",
+        hdrPassSheet: "पासपोर्ट प्रिंट शीट",
+        btnPickSheetPhoto: "फोटो चुनें",
+        sheetPhotoDefault: "डिफ़ॉल्ट रूप से टैब 1 का फोटो उपयोग होता है, या यहाँ चुनें",
+        lblPhotoPreset: "पासपोर्ट साइज प्रीसेट",
+        lblPaper: "पेपर साइज",
+        lblCopies: "कॉपी संख्या",
+        lblPaperW: "पेपर चौड़ाई (mm)",
+        lblPaperH: "पेपर ऊंचाई (mm)",
+        lblPhotoW: "फोटो चौड़ाई (mm)",
+        lblPhotoH: "फोटो ऊंचाई (mm)",
+        lblBorder: "कटिंग बॉर्डर",
+        optYes: "हाँ",
+        optNo: "नहीं",
+        lblGap: "दूरी (px)",
+        lblMargin: "मार्जिन (px)",
+        btnBuildSheet: "शीट बनाएं",
+        hdrSheetPrev: "शीट प्रीव्यू",
+        hdrIdCard: "आईडी कार्ड प्रिंट मेकर",
+        btnIdFront: "आगे का भाग चुनें",
+        btnIdBack: "पीछे का भाग चुनें",
+        lblLayout: "लेआउट",
+        optSide: "अगल-बगल",
+        optStack: "ऊपर-नीचे",
+        lblCardW: "कार्ड चौड़ाई (mm)",
+        lblCardH: "कार्ड ऊंचाई (mm)",
+        lblIdGap: "दोनों में दूरी (mm)",
+        btnBuildId: "आईडी शीट बनाएं",
+        hdrIdPrev: "आईडी कार्ड प्रीव्यू",
+        hdrPdfMerge: "पीडीएफ मर्जर और कंप्रेसर",
+        btnAddFiles: "फोटो / पीडीएफ जोड़ें",
+        btnClearList: "सूची साफ करें",
+        lblQuality: "इमेज क्वालिटी (30-95)",
+        btnBuildPdf: "पीडीएफ बनाएं",
+        hdrPdf2Jpg: "पीडीएफ से JPG कन्वर्टर",
+        btnPickPdf: "पीडीएफ चुनें",
+        lblPagesAll: "पेज (खाली = सभी)",
+        lblScale: "स्केल (1-3)",
+        btnConvertSave: "कन्वर्ट और सेव करें",
+        hdrSplit: "पीडीएफ पेज निकालें",
+        lblPageRange: "पेज नंबर",
+        btnExtractSave: "पेज निकालें और सेव करें",
+        hdrStrictJpg: "स्वच्छ JPG कन्वर्टर",
+        btnPickImages: "इमेज चुनें",
+        btnSaveCleanJpg: "JPG सेव करें",
+        hdrAgeCalc: "सटीक आयु कैलकुलेटर",
+        lblDob: "जन्म तिथि (DD/MM/YYYY)",
+        lblCutoff: "कट-ऑफ तारीख (DD/MM/YYYY)",
+        btnCalcAge: "आयु निकालें",
+        errBadDate: "कृपया DD/MM/YYYY फॉर्मेट में सही तारीख दर्ज करें।",
+        errCutBeforeDob: "कट-ऑफ तारीख जन्म तिथि के बाद होनी चाहिए।",
+        hdrCgpa: "CGPA से प्रतिशत",
+        lblCgpa: "CGPA दर्ज करें",
+        lblMult: "गुणक",
+        btnCalcCgpa: "प्रतिशत निकालें",
+        hdrDocsKit: "वन-क्लिक डॉक्यूमेंट्स किट",
+        btnSelectKitFiles: "फाइल्स चुनें",
+        btnExportZip: "प्रीव्यू और ZIP सेव करें",
+        hdrKitModal: "ZIP के लिए डॉक्यूमेंट्स जांचें और चुनें",
+        btnCancel: "रद्द करें",
+        btnConfirmZip: "ZIP सेव करें",
+        kitEmpty: "कोई डॉक्यूमेंट तैयार नहीं है। फाइल्स प्रोसेस करें या चुनें।",
+        footerNote: "100% सुरक्षित: आपकी फोटो और फाइल्स कभी भी किसी सर्वर पर अपलोड नहीं होतीं।",
+        origFmt: (w, h, kb) => `मूल फोटो: ${w}×${h} px | ${kb} KB`,
+        ageFmt: (y, m, d) => `सटीक आयु: ${y} वर्ष, ${m} महीने, ${d} दिन`,
+        cgpaFmt: (p) => `प्रतिशत: ${p}%`,
+        valSize: (kb, min, max) => `साइज: ${kb} KB (अपेक्षित: ${min}-${max} KB)`,
+        valRes: (w, h, dpi) => `रिज़ॉल्यूशन: ${w}×${h} px @ ${dpi} DPI`,
+        valName: (f, max) => `फाइल नाम: ${f}.jpg (स्पेस नहीं, अधिकतम ${max} अक्षर)`,
+      },
+      mr: {
+        appTitle: "गव्हर्नमेंट डॉक स्टुडिओ प्रो",
+        offlineBadge: "100% सुरक्षित • ब्राउझरमध्ये",
+        tabPhoto: "१. फोटो आणि सही",
+        tabSheet: "२. प्रिंट शीट आणि आयडी कार्ड",
+        tabPdf: "३. पीडीएफ स्टुडिओ",
+        tabUtil: "४. विद्यार्थी टूल्स आणि डॉक्युमेंट्स किट",
+        hdrPhotoPanel: "फोटो आणि सही एडिटर",
+        btnReset: "रीसेट",
+        dropZone: "फोटो येथे ओढून टाका किंवा क्लिक करून निवडा",
+        btnAiBg: "बॅकग्राउंड काढा (AI)",
+        btnAiBusy: "AI बॅकग्राउंड काढत आहे...",
+        aiFileProtoErr: "AI Background Remover साठी साईट GitHub Pages (HTTPS) किंवा localhost वर उघडा.",
+        btnResetCrop: "क्रॉप रीसेट करा",
+        lblPreset: "परीक्षा प्रीसेट",
+        lblTargetKb: "अपेक्षित साईज (KB)",
+        lblWidth: "रुंदी (px)",
+        lblHeight: "उंची (px)",
+        lblDpi: "डीपीआय",
+        lblNamePhoto: "फोटोवर नाव",
+        lblDatePhoto: "फोटोवर तारीख",
+        lblBgColor: "बॅकग्राउंड रंग",
+        optWhite: "पांढरा",
+        optLightBlue: "हलका निळा",
+        optPassBlue: "पासपोर्ट निळा",
+        optGray: "हलका राखाडी",
+        optCustom: "वेगळा रंग",
+        lblCustomColor: "रंग निवडा",
+        lblFilter: "फिल्टर",
+        optNone: "काही नाही",
+        optSigClean: "सही स्वच्छ करा",
+        optDocScan: "कागदपत्र स्कॅन सुधारा",
+        lblThresh: "थ्रेशोल्ड",
+        lblFilename: "फाईलचे नाव",
+        btnProcess: "प्रोसेस करा",
+        btnSaveJpg: "JPG सेव्ह करा",
+        btnSavePdf: "PDF सेव्ह करा",
+        lblValidator: "पोर्टल तपासणी",
+        hdrCrop: "माऊसने क्रॉप करा",
+        cropPlaceholder: "क्रॉप करण्यासाठी फोटो निवडा",
+        hdrOutput: "अंतिम प्रिव्ह्यू",
+        previewPlaceholder: "प्रिव्ह्यू येथे दिसेल",
+        hdrPassSheet: "पासपोर्ट प्रिंट शीट",
+        btnPickSheetPhoto: "फोटो निवडा",
+        sheetPhotoDefault: "डिफॉल्ट टॅब १ चा फोटो वापरला जातो, किंवा येथे नवा फोटो निवडा",
+        lblPhotoPreset: "पासपोर्ट साईज प्रीसेट",
+        lblPaper: "पेपर साईज",
+        lblCopies: "एकूण कॉपीज",
+        lblPaperW: "पेपर रुंदी (mm)",
+        lblPaperH: "पेपर उंची (mm)",
+        lblPhotoW: "फोटो रुंदी (mm)",
+        lblPhotoH: "फोटो उंची (mm)",
+        lblBorder: "कटिंग बॉर्डर",
+        optYes: "हो",
+        optNo: "नाही",
+        lblGap: "अंतर (px)",
+        lblMargin: "मार्जिन (px)",
+        btnBuildSheet: "शीट तयार करा",
+        hdrSheetPrev: "शीट प्रिव्ह्यू",
+        hdrIdCard: "आयडी कार्ड प्रिंट मेकर",
+        btnIdFront: "पुढील बाजू निवडा",
+        btnIdBack: "मागील बाजू निवडा",
+        lblLayout: "मांडणी",
+        optSide: "शेजारी-शेजारी",
+        optStack: "वर-खाली",
+        lblCardW: "कार्ड रुंदी (mm)",
+        lblCardH: "कार्ड उंची (mm)",
+        lblIdGap: "दोन्हींमधील अंतर (mm)",
+        btnBuildId: "आयडी शीट तयार करा",
+        hdrIdPrev: "आयडी कार्ड प्रिव्ह्यू",
+        hdrPdfMerge: "पीडीएफ मर्जर आणि कॉम्प्रेसर",
+        btnAddFiles: "फोटो / पीडीएफ जोडा",
+        btnClearList: "यादी रिकामी करा",
+        lblQuality: "इमेज क्वालिटी (30-95)",
+        btnBuildPdf: "पीडीएफ तयार करा",
+        hdrPdf2Jpg: "पीडीएफ ते JPG कन्व्हर्टर",
+        btnPickPdf: "पीडीएफ निवडा",
+        lblPagesAll: "पाने (रिकामे = सर्व)",
+        lblScale: "स्केल (1-3)",
+        btnConvertSave: "कन्व्हर्ट आणि सेव्ह करा",
+        hdrSplit: "पीडीएफ पाने वेगळी काढा",
+        lblPageRange: "पान क्रमांक",
+        btnExtractSave: "पाने काढा आणि सेव्ह करा",
+        hdrStrictJpg: "स्वच्छ JPG कन्व्हर्टर",
+        btnPickImages: "इमेजेस निवडा",
+        btnSaveCleanJpg: "JPG सेव्ह करा",
+        hdrAgeCalc: "अचूक वय कॅल्क्युलेटर",
+        lblDob: "जन्मतारीख (DD/MM/YYYY)",
+        lblCutoff: "कट-ऑफ तारीख (DD/MM/YYYY)",
+        btnCalcAge: "वय काढा",
+        errBadDate: "कृपया DD/MM/YYYY फॉरमॅटमध्ये योग्य तारीख टाका.",
+        errCutBeforeDob: "कट-ऑफ तारीख जन्मतारखेपेक्षा मोठी असावी.",
+        hdrCgpa: "CGPA ते टक्केवारी",
+        lblCgpa: "CGPA टाका",
+        lblMult: "गुणक",
+        btnCalcCgpa: "टक्केवारी काढा",
+        hdrDocsKit: "वन-क्लिक डॉक्युमेंट्स किट",
+        btnSelectKitFiles: "फाईल्स निवडा",
+        btnExportZip: "प्रिव्ह्यू पहा आणि ZIP सेव्ह करा",
+        hdrKitModal: "ZIP साठी डॉक्युमेंट्स तपासा आणि निवडा",
+        btnCancel: "रद्द करा",
+        btnConfirmZip: "ZIP सेव्ह करा",
+        kitEmpty: "अद्याप कोणतेही डॉक्युमेंट नाही. फाईल्स प्रोसेस करा किंवा निवडा.",
+        footerNote: "100% सुरक्षित: तुमचे फोटो आणि कागदपत्रे कोणत्याही सर्व्हरवर अपलोड होत नाहीत.",
+        origFmt: (w, h, kb) => `मूळ फोटो: ${w}×${h} px | ${kb} KB`,
+        ageFmt: (y, m, d) => `अचूक वय: ${y} वर्षे, ${m} महिने, ${d} दिवस`,
+        cgpaFmt: (p) => `टक्केवारी: ${p}%`,
+        valSize: (kb, min, max) => `साईज: ${kb} KB (अपेक्षित: ${min}-${max} KB)`,
+        valRes: (w, h, dpi) => `रिझोल्यूशन: ${w}×${h} px @ ${dpi} DPI`,
+        valName: (f, max) => `फाईलचे नाव: ${f}.jpg (स्पेस नको, कमाल ${max} अक्षरे)`,
+      },
+    };
+
+    function safeGetLang() { try { return localStorage.getItem("govdoc_lang") || "mr"; } catch { return "mr"; } }
+    function safeSetLang(l) { try { localStorage.setItem("govdoc_lang", l); } catch {} }
+
+    let currentLang = safeGetLang();
+    let srcImg = null, srcFile = null, nobgImg = null, useAiBg = false, srcName = "", rotateDeg = 0, cropNorm = null;
+    let lastPhotoBytes = null, lastPhotoUrl = "", lastPhotoStats = null;
+    let imglyRemoveBgFn = null;
+
+    let sheetImg = null, lastSheetJpgBytes = null, lastSheetPdfBytes = null, lastSheetPrevUrl = "";
+    let idFrontImg = null, idBackImg = null, lastIdJpgBytes = null, lastIdPdfBytes = null, lastIdPrevUrl = "";
+    let pdfQueue = [], lastPdfBytes = null, pdfToJpgFile = null, pdfSplitFile = null;
+    let strictJpgFiles = [];
+    let kitExtraItems = [], kitGenChecked = { photo: true, sheet: true, idcard: true, pdf: true };
+
+    const cropCanvas = document.getElementById("cropCanvas");
+    const cropCtx = cropCanvas.getContext("2d");
+    let isDrawing = false, startX = 0, startY = 0, endX = 0, endY = 0;
+
+    function t(k) { return (I18N[currentLang] && I18N[currentLang][k]) || I18N.en[k] || k; }
+
+    function setLang(lang) {
+      if (!I18N[lang]) lang = "en";
+      currentLang = lang;
+      safeSetLang(lang);
+      document.getElementById("langEn").classList.toggle("active", lang === "en");
+      document.getElementById("langHi").classList.toggle("active", lang === "hi");
+      document.getElementById("langMr").classList.toggle("active", lang === "mr");
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (I18N[lang][key]) el.textContent = I18N[lang][key];
+      });
+      if (!sheetImg) document.getElementById("sheetPhotoInfo").textContent = t("sheetPhotoDefault");
+      updateValidator();
+      renderKitGrid("kitInlineGrid");
+    }
+
+    function getTodayDDMMYYYY() {
+      const n = new Date();
+      return `${String(n.getDate()).padStart(2, "0")}/${String(n.getMonth() + 1).padStart(2, "0")}/${n.getFullYear()}`;
+    }
+
+    function formatDateInput(el) {
+      const d = el.value.replace(/\D/g, "").slice(0, 8);
+      el.value = d.length > 4 ? `${d.slice(0,2)}/${d.slice(2,4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0,2)}/${d.slice(2)}` : d;
+    }
+
+    function parseDDMMYYYY(str) {
+      const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((str || "").trim());
+      if (!m) return null;
+      const d = +m[1], mo = +m[2], y = +m[3];
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+      return dt;
+    }
+
+    function downloadBytes(bytes, filename, mime) {
+      const blob = new Blob([bytes], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    function loadImageFromBlob(blob) {
+      return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(blob);
+        const img = new Image();
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("Invalid image")); };
+        img.src = url;
+      });
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const bin = atob(dataUrl.split(",")[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    // Writes exact DPI metadata into JPEG JFIF APP0 header
+    function setJpegDpi(jpeg, dpi = 200) {
+      const d = Math.max(72, Math.min(1200, Math.round(dpi || 200)));
+      if (jpeg.length < 18 || jpeg[0] !== 0xFF || jpeg[1] !== 0xD8) return jpeg;
+      if (
+        jpeg[2] === 0xFF && jpeg[3] === 0xE0 &&
+        jpeg[6] === 0x4A && jpeg[7] === 0x46 && jpeg[8] === 0x49 && jpeg[9] === 0x46 && jpeg[10] === 0x00
+      ) {
+        const out = new Uint8Array(jpeg);
+        out[13] = 1; // 1 = DPI
+        out[14] = (d >> 8) & 0xFF; out[15] = d & 0xFF;
+        out[16] = (d >> 8) & 0xFF; out[17] = d & 0xFF;
+        return out;
+      }
+      const jfif = new Uint8Array([
+        0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00,
+        0x01, 0x01, 0x01, (d >> 8) & 0xFF, d & 0xFF, (d >> 8) & 0xFF, d & 0xFF, 0x00, 0x00
+      ]);
+      const out = new Uint8Array(jpeg.length + jfif.length);
+      out.set(jpeg.subarray(0, 2), 0);
+      out.set(jfif, 2);
+      out.set(jpeg.subarray(2), 2 + jfif.length);
+      return out;
+    }
+
+    // Ensures unique safe filenames inside ZIP archives
+    function getUniqueZipName(name, usedSet) {
+      const clean = (name || "file.bin").replace(/[<>:"/\\|?*]+/g, "_").trim() || "file.bin";
+      const dot = clean.lastIndexOf(".");
+      const base = dot > 0 ? clean.slice(0, dot) : clean;
+      const ext = dot > 0 ? clean.slice(dot) : "";
+      let candidate = clean, count = 1;
+      while (usedSet.has(candidate.toLowerCase())) {
+        candidate = `${base}_${count}${ext}`;
+        count++;
+      }
+      usedSet.add(candidate.toLowerCase());
+      return candidate;
+    }
+
+    // Multi-step high-quality downscaling to eliminate pixelation on small outputs
+    function highQualityResize(srcCanvas, sx, sy, sw, sh, dstW, dstH) {
+      let cur = document.createElement("canvas");
+      cur.width = Math.max(1, Math.round(sw));
+      cur.height = Math.max(1, Math.round(sh));
+      let ctx = cur.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, cur.width, cur.height);
+
+      while (cur.width * 0.5 > dstW && cur.height * 0.5 > dstH) {
+        const next = document.createElement("canvas");
+        next.width = Math.max(dstW, Math.round(cur.width * 0.5));
+        next.height = Math.max(dstH, Math.round(cur.height * 0.5));
+        const nctx = next.getContext("2d");
+        nctx.imageSmoothingEnabled = true;
+        nctx.imageSmoothingQuality = "high";
+        nctx.drawImage(cur, 0, 0, cur.width, cur.height, 0, 0, next.width, next.height);
+        cur = next;
+      }
+
+      const finalCvs = document.createElement("canvas");
+      finalCvs.width = dstW;
+      finalCvs.height = dstH;
+      const fctx = finalCvs.getContext("2d");
+      fctx.imageSmoothingEnabled = true;
+      fctx.imageSmoothingQuality = "high";
+      fctx.drawImage(cur, 0, 0, cur.width, cur.height, 0, 0, dstW, dstH);
+      return finalCvs;
+    }
+
+    function padJpegBytes(jpeg, desiredBytes) {
+      if (jpeg.length >= desiredBytes || jpeg.length < 4) return jpeg;
+      if (jpeg[jpeg.length - 2] !== 0xFF || jpeg[jpeg.length - 1] !== 0xD9) return jpeg;
+      const body = jpeg.slice(0, jpeg.length - 2);
+      let needed = desiredBytes - jpeg.length;
+      const chunks = [body];
+      while (needed >= 5) {
+        const payloadLen = Math.min(65500, needed - 4);
+        const segLen = payloadLen + 2;
+        const seg = new Uint8Array(payloadLen + 4);
+        seg[0] = 0xFF; seg[1] = 0xFE;
+        seg[2] = (segLen >> 8) & 0xFF; seg[3] = segLen & 0xFF;
+        seg.fill(0x20, 4);
+        chunks.push(seg);
+        needed -= (payloadLen + 4);
+      }
+      chunks.push(new Uint8Array([0xFF, 0xD9]));
+      const total = chunks.reduce((s, c) => s + c.length, 0);
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.length; }
+      return out;
+    }
+
+    function compressCanvasToKb(cvs, targetKb, minKb = 0, dpi = 200) {
+      const targetBytes = Math.max(1024, targetKb * 1024);
+      const minBytes = Math.max(0, minKb * 1024);
+      let low = 10, high = 99, best = null;
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        const data = dataUrlToBytes(cvs.toDataURL("image/jpeg", mid / 100));
+        if (data.length <= targetBytes) { best = data; low = mid + 1; }
+        else { high = mid - 1; }
+      }
+      if (!best) best = dataUrlToBytes(cvs.toDataURL("image/jpeg", 0.1));
+      best = setJpegDpi(best, dpi);
+      const floor = minBytes > 0 ? Math.max(minBytes, Math.floor(targetBytes * 0.88)) : Math.floor(targetBytes * 0.85);
+      if (best.length < floor && targetBytes > best.length + 512) {
+        const safeTarget = Math.min(targetBytes - 256, Math.max(minBytes + 1024, Math.floor(targetBytes * 0.92)));
+        if (safeTarget > best.length) best = padJpegBytes(best, safeTarget);
+      }
+      return best;
+    }
+
+    function setPreviewUrl(boxId, url) {
+      const box = document.getElementById(boxId);
+      box.textContent = "";
+      const img = document.createElement("img");
+      img.src = url;
+      box.appendChild(img);
+    }
+
+    function setPreviewPlaceholder(boxId) {
+      const box = document.getElementById(boxId);
+      box.textContent = "";
+      const sp = document.createElement("span");
+      sp.textContent = t("previewPlaceholder");
+      box.appendChild(sp);
+    }
+
+    function switchTab(tab) {
+      ["photo", "sheet", "pdf", "util"].forEach((x) => {
+        document.getElementById(x + "Section").classList.toggle("hidden", x !== tab);
+      });
+      document.getElementById("tabPhotoBtn").classList.toggle("active", tab === "photo");
+      document.getElementById("tabSheetBtn").classList.toggle("active", tab === "sheet");
+      document.getElementById("tabPdfBtn").classList.toggle("active", tab === "pdf");
+      document.getElementById("tabUtilBtn").classList.toggle("active", tab === "util");
+      if (tab === "util") renderKitGrid("kitInlineGrid");
+    }
+
+    function toggleCustomBg() { document.getElementById("customBgWrap").classList.toggle("hidden", document.getElementById("bgMode").value !== "custom"); }
+    function toggleSigThresh() { document.getElementById("sigThreshWrap").classList.toggle("hidden", document.getElementById("filterMode").value !== "sig"); }
+    function toggleCustomPaper() {
+      const p = document.getElementById("sheetPaper").value;
+      document.getElementById("customPaperRow").classList.toggle("hidden", p !== "CUSTOM");
+      if (p === "A4") document.getElementById("sheetCopies").value = 30;
+      else if (p === "4x6") document.getElementById("sheetCopies").value = 8;
+    }
+    function applySheetPhotoPreset() {
+      const p = SHEET_PHOTO_PRESETS[document.getElementById("sheetPhotoPreset").value];
+      if (!p) return;
+      document.getElementById("photoWMm").value = p.w;
+      document.getElementById("photoHMm").value = p.h;
+    }
+    function markSheetManual() { document.getElementById("sheetPhotoPreset").value = "MANUAL"; }
+
+    // TAB 1: PHOTO & AI BACKGROUND REMOVAL
+    async function handlePhotoFile(file) {
+      if (!file) return;
+      srcFile = file;
+      srcImg = await loadImageFromBlob(file);
+      nobgImg = null; useAiBg = false;
+      srcName = file.name;
+      rotateDeg = 0; cropNorm = null;
+      const kbExact = +(file.size / 1024).toFixed(2);
+      const kbInt = Math.max(5, Math.min(10000, Math.round(kbExact)));
+      document.getElementById("presetSelect").value = "CUSTOM";
+      document.getElementById("widthPx").value = srcImg.naturalWidth;
+      document.getElementById("heightPx").value = srcImg.naturalHeight;
+      document.getElementById("targetKb").value = kbInt;
+      document.getElementById("presetNote").textContent = t("origFmt")(srcImg.naturalWidth, srcImg.naturalHeight, kbExact);
+      document.getElementById("srcInfo").textContent = `${srcName} | ${srcImg.naturalWidth}×${srcImg.naturalHeight} px | ${kbExact} KB`;
+      const base = srcName.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 25) || "photo";
+      document.getElementById("saveFileName").value = base;
+      drawInteractiveCanvas();
+      runPhotoProcess();
+    }
+
+    function onPhotoFileSelected(inp) { if (inp.files[0]) handlePhotoFile(inp.files[0]); inp.value = ""; }
+
+    async function runAiBgRemove() {
+      if (!srcFile) return alert("Select a photo first.");
+      if (location.protocol === "file:") {
+        return alert(t("aiFileProtoErr"));
+      }
+      const btn = document.getElementById("aiBgBtn");
+      btn.disabled = true;
+      btn.textContent = t("btnAiBusy");
+      try {
+        if (!imglyRemoveBgFn) {
+          const mod = await import("https://esm.sh/@imgly/background-removal@1.4.5");
+          imglyRemoveBgFn = mod.removeBackground || mod.default;
+        }
+        const cutoutBlob = await imglyRemoveBgFn(srcFile);
+        nobgImg = await loadImageFromBlob(cutoutBlob);
+        useAiBg = true;
+        drawInteractiveCanvas();
+        runPhotoProcess();
+      } catch (err) {
+        alert("AI BG Error: " + (err.message || err));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = t("btnAiBg");
+      }
+    }
+
+    function getActiveSourceImg() {
+      return (useAiBg && nobgImg) ? nobgImg : srcImg;
+    }
+
+    function getRotatedSourceCanvas() {
+      const img = getActiveSourceImg();
+      const rad = (rotateDeg * Math.PI) / 180;
+      const swap = rotateDeg === 90 || rotateDeg === 270;
+      const rw = swap ? img.naturalHeight : img.naturalWidth;
+      const rh = swap ? img.naturalWidth : img.naturalHeight;
+      const c = document.createElement("canvas");
+      c.width = rw; c.height = rh;
+      const cx = c.getContext("2d");
+      cx.imageSmoothingEnabled = true;
+      cx.imageSmoothingQuality = "high";
+      cx.translate(rw / 2, rh / 2);
+      cx.rotate(rad);
+      cx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+      return c;
+    }
+
+    function drawInteractiveCanvas() {
+      if (!srcImg) return;
+      const rot = getRotatedSourceCanvas();
+      document.getElementById("canvasPlaceholder").style.display = "none";
+      cropCanvas.style.display = "block";
+      const maxW = 460;
+      const scale = rot.width > maxW ? maxW / rot.width : 1;
+      cropCanvas.width = Math.round(rot.width * scale);
+      cropCanvas.height = Math.round(rot.height * scale);
+      cropCtx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+      cropCtx.imageSmoothingEnabled = true;
+      cropCtx.imageSmoothingQuality = "high";
+      cropCtx.drawImage(rot, 0, 0, cropCanvas.width, cropCanvas.height);
+
+      let rx, ry, rw, rh;
+      if (isDrawing) {
+        rx = Math.min(startX, endX); ry = Math.min(startY, endY);
+        rw = Math.abs(endX - startX); rh = Math.abs(endY - startY);
+      } else if (cropNorm) {
+        rx = cropNorm[0] * cropCanvas.width; ry = cropNorm[1] * cropCanvas.height;
+        rw = (cropNorm[2] - cropNorm[0]) * cropCanvas.width; rh = (cropNorm[3] - cropNorm[1]) * cropCanvas.height;
+      } else return;
+
+      cropCtx.fillStyle = "rgba(0,0,0,0.45)";
+      cropCtx.fillRect(0, 0, cropCanvas.width, ry);
+      cropCtx.fillRect(0, ry + rh, cropCanvas.width, cropCanvas.height - (ry + rh));
+      cropCtx.fillRect(0, ry, rx, rh);
+      cropCtx.fillRect(rx + rw, ry, cropCanvas.width - (rx + rw), rh);
+      cropCtx.strokeStyle = "#FFD23F"; cropCtx.lineWidth = 3;
+      cropCtx.strokeRect(rx, ry, rw, rh);
+    }
+
+    function rotatePhoto(delta) {
+      if (!srcImg) return;
+      rotateDeg = (rotateDeg + delta + 360) % 360;
+      cropNorm = null;
+      const swap = rotateDeg === 90 || rotateDeg === 270;
+      document.getElementById("widthPx").value = swap ? srcImg.naturalHeight : srcImg.naturalWidth;
+      document.getElementById("heightPx").value = swap ? srcImg.naturalWidth : srcImg.naturalHeight;
+      drawInteractiveCanvas();
+      runPhotoProcess();
+    }
+
+    function resetCrop() { cropNorm = null; drawInteractiveCanvas(); if (srcImg) runPhotoProcess(); }
+
+    function applyPreset(trigger) {
+      const key = document.getElementById("presetSelect").value;
+      const p = PRESETS[key];
+      if (!p) return;
+      document.getElementById("widthPx").value = p.width;
+      document.getElementById("heightPx").value = p.height;
+      document.getElementById("targetKb").value = p.default_kb;
+      document.getElementById("dpiInput").value = p.dpi;
+      document.getElementById("saveFileName").value = p.filename;
+      document.getElementById("presetNote").textContent = p.note;
+      document.getElementById("filterMode").value = key.includes("SIGN") ? "sig" : "none";
+      toggleSigThresh();
+      updateValidator();
+      if (trigger && srcImg) runPhotoProcess();
+    }
+
+    function runPhotoProcess() {
+      if (!srcImg) return;
+      const rot = getRotatedSourceCanvas();
+      let sx = 0, sy = 0, sw = rot.width, sh = rot.height;
+      if (cropNorm) {
+        sx = Math.round(cropNorm[0] * rot.width);
+        sy = Math.round(cropNorm[1] * rot.height);
+        sw = Math.max(10, Math.round((cropNorm[2] - cropNorm[0]) * rot.width));
+        sh = Math.max(10, Math.round((cropNorm[3] - cropNorm[1]) * rot.height));
+      }
+
+      const outW = Math.max(20, Math.min(5000, +document.getElementById("widthPx").value || 200));
+      const outH = Math.max(20, Math.min(5000, +document.getElementById("heightPx").value || 230));
+      const nameTxt = document.getElementById("nameText").value.trim();
+      const dateTxt = document.getElementById("dateText").value.trim();
+      const hasStrip = !!(nameTxt || dateTxt);
+      const stripH = hasStrip ? Math.max(30, Math.round(outH * 0.18)) : 0;
+
+      const srcAspect = sw / sh, dstAspect = outW / outH;
+      let cx = sx, cy = sy, cw = sw, ch = sh;
+      if (srcAspect > dstAspect) { cw = sh * dstAspect; cx = sx + (sw - cw) / 2; }
+      else { ch = sw / dstAspect; cy = sy + (sh - ch) / 2; }
+
+      const resized = highQualityResize(rot, cx, cy, cw, ch, outW, outH);
+
+      const out = document.createElement("canvas");
+      out.width = outW; out.height = outH + stripH;
+      const ox = out.getContext("2d");
+
+      const bgMode = document.getElementById("bgMode").value;
+      ox.fillStyle = bgMode === "custom" ? document.getElementById("customBgColor").value : (BG_HEX[bgMode] || "#ffffff");
+      ox.fillRect(0, 0, out.width, out.height);
+      ox.drawImage(resized, 0, 0);
+
+      const filter = document.getElementById("filterMode").value;
+      if (filter === "sig" || filter === "doc") {
+        const imgData = ox.getImageData(0, 0, outW, outH);
+        const d = imgData.data;
+        const thresh = +document.getElementById("sigThresh").value || 175;
+        for (let i = 0; i < d.length; i += 4) {
+          if (filter === "sig") {
+            const g = 0.299 * d[i] + 0.587 * d[i+1] + 0.114 * d[i+2];
+            const v = g < thresh ? 0 : 255;
+            d[i] = d[i+1] = d[i+2] = v;
+          } else {
+            d[i] = Math.min(255, Math.max(0, (d[i] - 128) * 1.35 + 142));
+            d[i+1] = Math.min(255, Math.max(0, (d[i+1] - 128) * 1.35 + 142));
+            d[i+2] = Math.min(255, Math.max(0, (d[i+2] - 128) * 1.35 + 142));
+          }
+        }
+        ox.putImageData(imgData, 0, 0);
+      }
+
+      if (hasStrip) {
+        ox.fillStyle = "#ffffff";
+        ox.fillRect(0, outH, outW, stripH);
+        ox.strokeStyle = "#111111"; ox.lineWidth = 2;
+        ox.beginPath(); ox.moveTo(0, outH); ox.lineTo(outW, outH); ox.stroke();
+        const label = [nameTxt, dateTxt].filter(Boolean).join(" | ");
+        const fontSize = Math.max(10, Math.min(18, Math.round(stripH * 0.42)));
+        ox.fillStyle = "#111111";
+        ox.font = `bold ${fontSize}px sans-serif`;
+        ox.textAlign = "center"; ox.textBaseline = "middle";
+        ox.fillText(label, outW / 2, outH + stripH / 2, outW - 8);
+      }
+
+      const presetKey = document.getElementById("presetSelect").value;
+      const p = PRESETS[presetKey] || { min_kb: 0 };
+      const targetKb = Math.max(5, +document.getElementById("targetKb").value || 35);
+      const minKb = presetKey === "CUSTOM" ? 0 : p.min_kb;
+      const dpi = Math.max(72, +document.getElementById("dpiInput").value || 200);
+
+      lastPhotoBytes = compressCanvasToKb(out, targetKb, minKb, dpi);
+      if (lastPhotoUrl) URL.revokeObjectURL(lastPhotoUrl);
+      lastPhotoUrl = URL.createObjectURL(new Blob([lastPhotoBytes], { type: "image/jpeg" }));
+      setPreviewUrl("previewBox", lastPhotoUrl);
+
+      const sizeKb = +(lastPhotoBytes.length / 1024).toFixed(2);
+      lastPhotoStats = { size_kb: sizeKb, out_w: out.width, out_h: out.height, dpi };
+      document.getElementById("outMeta").textContent = `${sizeKb} KB | ${out.width}×${out.height} px @ ${dpi} DPI | ${rotateDeg}°`;
+      updateValidator();
+    }
+
+    function updateValidator() {
+      const box = document.getElementById("validatorList");
+      box.textContent = "";
+      if (!lastPhotoStats) {
+        const d = document.createElement("div"); d.className = "val-item"; d.textContent = "-";
+        box.appendChild(d); return;
+      }
+      const key = document.getElementById("presetSelect").value;
+      const p = PRESETS[key];
+      const fname = (document.getElementById("saveFileName").value || "").trim();
+      const kbOk = lastPhotoStats.size_kb >= p.min_kb && lastPhotoStats.size_kb <= p.max_kb;
+      const dimOk = key === "CUSTOM" || (lastPhotoStats.out_w === p.width && lastPhotoStats.out_h >= p.height);
+      const nameOk = /^[A-Za-z0-9_-]+$/.test(fname) && fname.length <= p.max_name && fname.length > 0;
+
+      [
+        { ok: kbOk, text: t("valSize")(lastPhotoStats.size_kb, p.min_kb, p.max_kb) },
+        { ok: dimOk, text: t("valRes")(lastPhotoStats.out_w, lastPhotoStats.out_h, lastPhotoStats.dpi) },
+        { ok: nameOk, text: t("valName")(fname, p.max_name) },
+      ].forEach((it) => {
+        const div = document.createElement("div");
+        div.className = `val-item ${it.ok ? "val-ok" : "val-bad"}`;
+        div.textContent = `${it.ok ? "✅" : "❌"} ${it.text}`;
+        box.appendChild(div);
+      });
+    }
+
+    function saveProcessedPhoto() {
+      if (!lastPhotoBytes) return;
+      let fn = (document.getElementById("saveFileName").value || "document").trim().replace(/[<>:"/\\|?*]+/g, "_");
+      if (!/\.jpe?g$/i.test(fn)) fn += ".jpg";
+      downloadBytes(lastPhotoBytes, fn, "image/jpeg");
+    }
+
+    // TAB 2: PASSPORT SHEET & ID CARD
+    async function onSheetPhotoSelected(inp) {
+      if (!inp.files[0]) return;
+      sheetImg = await loadImageFromBlob(inp.files[0]);
+      document.getElementById("sheetPhotoInfo").textContent = inp.files[0].name;
+      inp.value = "";
+    }
+
+    async function imageBytesToPdf(jpgBytes, widthPx, heightPx, dpi) {
+      const pdf = await PDFLib.PDFDocument.create();
+      const img = await pdf.embedJpg(jpgBytes);
+      const wPt = (widthPx * 72) / dpi, hPt = (heightPx * 72) / dpi;
+      const page = pdf.addPage([wPt, hPt]);
+      page.drawImage(img, { x: 0, y: 0, width: wPt, height: hPt });
+      return await pdf.save();
+    }
+
+    function drawCoverFit(ctx, img, dx, dy, dw, dh) {
+      const sa = img.naturalWidth / img.naturalHeight, da = dw / dh;
+      let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+      if (sa > da) { sw = img.naturalHeight * da; sx = (img.naturalWidth - sw) / 2; }
+      else { sh = img.naturalWidth / da; sy = (img.naturalHeight - sh) / 2; }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    }
+
+    async function buildPrintSheet() {
+      let useImg = sheetImg;
+      if (!useImg && lastPhotoBytes) useImg = await loadImageFromBlob(new Blob([lastPhotoBytes], { type: "image/jpeg" }));
+      if (!useImg && srcImg) useImg = srcImg;
+      if (!useImg) return alert("Select a photo first.");
+
+      const paper = document.getElementById("sheetPaper").value;
+      const dpi = Math.max(100, Math.min(600, +document.getElementById("sheetDpi").value || 300));
+      const copies = Math.max(1, Math.min(100, +document.getElementById("sheetCopies").value || 8));
+      const gapPx = Math.max(4, +document.getElementById("sheetGap").value || 28);
+      const marginPx = Math.max(10, +document.getElementById("sheetMargin").value || 55);
+      const border = document.getElementById("sheetBorder").value === "true";
+      const mmToPx = (mm) => Math.round((mm / 25.4) * dpi);
+
+      let sw, sh;
+      if (paper === "A4") { sw = mmToPx(210); sh = mmToPx(297); }
+      else if (paper === "4x6") { sw = mmToPx(152.4); sh = mmToPx(101.6); }
+      else { sw = mmToPx(+document.getElementById("paperWMm").value || 152.4); sh = mmToPx(+document.getElementById("paperHMm").value || 101.6); }
+
+      const pw = mmToPx(+document.getElementById("photoWMm").value || 35);
+      const ph = mmToPx(+document.getElementById("photoHMm").value || 45);
+
+      const cvs = document.createElement("canvas");
+      cvs.width = sw; cvs.height = sh;
+      const c = cvs.getContext("2d");
+      c.fillStyle = "#ffffff"; c.fillRect(0, 0, sw, sh);
+
+      const cols = Math.max(1, Math.floor((sw - 2 * marginPx + gapPx) / (pw + gapPx)));
+      const rows = Math.max(1, Math.floor((sh - 2 * marginPx + gapPx) / (ph + gapPx)));
+      const maxFit = cols * rows;
+      const actual = Math.min(copies, maxFit);
+      const startX = Math.max(0, Math.floor((sw - (cols * pw + (cols - 1) * gapPx)) / 2));
+
+      let placed = 0;
+      for (let r = 0; r < rows && placed < actual; r++) {
+        for (let col = 0; col < cols && placed < actual; col++) {
+          const x = startX + col * (pw + gapPx);
+          const y = marginPx + r * (ph + gapPx);
+          drawCoverFit(c, useImg, x, y, pw, ph);
+          if (border) { c.strokeStyle = "#505050"; c.lineWidth = 2; c.strokeRect(x, y, pw, ph); }
+          placed++;
+        }
+      }
+
+      lastSheetJpgBytes = setJpegDpi(dataUrlToBytes(cvs.toDataURL("image/jpeg", 0.95)), dpi);
+      lastSheetPdfBytes = await imageBytesToPdf(lastSheetJpgBytes, sw, sh, dpi);
+      if (lastSheetPrevUrl) URL.revokeObjectURL(lastSheetPrevUrl);
+      lastSheetPrevUrl = URL.createObjectURL(new Blob([lastSheetJpgBytes], { type: "image/jpeg" }));
+      setPreviewUrl("sheetPreviewBox", lastSheetPrevUrl);
+      document.getElementById("sheetMeta").textContent = `${paper} (${dpi} DPI) | ${placed}/${maxFit} | ${(lastSheetJpgBytes.length / 1024).toFixed(1)} KB`;
+    }
+
+    function saveSheetJpg() { if (lastSheetJpgBytes) downloadBytes(lastSheetJpgBytes, "Passport_Sheet.jpg", "image/jpeg"); }
+    function saveSheetPdf() { if (lastSheetPdfBytes) downloadBytes(lastSheetPdfBytes, "Passport_Sheet.pdf", "application/pdf"); }
+
+    async function onIdFrontSelected(inp) {
+      if (!inp.files[0]) return;
+      idFrontImg = await loadImageFromBlob(inp.files[0]);
+      document.getElementById("idFrontInfo").textContent = inp.files[0].name;
+      inp.value = "";
+    }
+    async function onIdBackSelected(inp) {
+      if (!inp.files[0]) return;
+      idBackImg = await loadImageFromBlob(inp.files[0]);
+      document.getElementById("idBackInfo").textContent = inp.files[0].name;
+      inp.value = "";
+    }
+
+    async function buildIdSheet() {
+      if (!idFrontImg) return alert("Select the Front image first.");
+      const paper = document.getElementById("idPaper").value;
+      const layout = document.getElementById("idLayout").value;
+      const dpi = Math.max(150, Math.min(600, +document.getElementById("idDpi").value || 300));
+      const mmToPx = (mm) => Math.round((mm / 25.4) * dpi);
+      const cw = mmToPx(+document.getElementById("idWMm").value || 85.6);
+      const ch = mmToPx(+document.getElementById("idHMm").value || 54.0);
+      const gap = mmToPx(Math.max(0, +document.getElementById("idGapMm").value || 0));
+      const border = document.getElementById("idBorder").value === "true";
+
+      const sw = paper === "A4" ? mmToPx(210) : mmToPx(152.4);
+      const sh = paper === "A4" ? mmToPx(297) : mmToPx(101.6);
+      const cvs = document.createElement("canvas");
+      cvs.width = sw; cvs.height = sh;
+      const c = cvs.getContext("2d");
+      c.fillStyle = "#ffffff"; c.fillRect(0, 0, sw, sh);
+
+      const topY = mmToPx(18);
+      if (layout === "side" && (2 * cw + gap <= sw)) {
+        const sx = Math.floor((sw - (idBackImg ? 2 * cw + gap : cw)) / 2);
+        drawCoverFit(c, idFrontImg, sx, topY, cw, ch);
+        if (border) { c.strokeStyle = "#282828"; c.lineWidth = 3; c.strokeRect(sx, topY, cw, ch); }
+        if (idBackImg) {
+          const bx = sx + cw + gap;
+          drawCoverFit(c, idBackImg, bx, topY, cw, ch);
+          if (border) { c.strokeStyle = "#282828"; c.lineWidth = 3; c.strokeRect(bx, topY, cw, ch); }
+        }
+      } else {
+        const sx = Math.max(0, Math.floor((sw - cw) / 2));
+        drawCoverFit(c, idFrontImg, sx, topY, cw, ch);
+        if (border) { c.strokeStyle = "#282828"; c.lineWidth = 3; c.strokeRect(sx, topY, cw, ch); }
+        if (idBackImg) {
+          const by = topY + ch + gap;
+          drawCoverFit(c, idBackImg, sx, by, cw, ch);
+          if (border) { c.strokeStyle = "#282828"; c.lineWidth = 3; c.strokeRect(sx, by, cw, ch); }
+        }
+      }
+
+      lastIdJpgBytes = setJpegDpi(dataUrlToBytes(cvs.toDataURL("image/jpeg", 0.95)), dpi);
+      lastIdPdfBytes = await imageBytesToPdf(lastIdJpgBytes, sw, sh, dpi);
+      if (lastIdPrevUrl) URL.revokeObjectURL(lastIdPrevUrl);
+      lastIdPrevUrl = URL.createObjectURL(new Blob([lastIdJpgBytes], { type: "image/jpeg" }));
+      setPreviewUrl("idPreviewBox", lastIdPrevUrl);
+      document.getElementById("idMeta").textContent = `${(lastIdJpgBytes.length / 1024).toFixed(1)} KB`;
+    }
+
+    function saveIdJpg() { if (lastIdJpgBytes) downloadBytes(lastIdJpgBytes, "ID_Card_Print.jpg", "image/jpeg"); }
+    function saveIdPdf() { if (lastIdPdfBytes) downloadBytes(lastIdPdfBytes, "ID_Card_Print.pdf", "application/pdf"); }
+
+    // TAB 3: PDF STUDIO
+    function onPdfMergeFilesSelected(inp) {
+      for (const f of inp.files) pdfQueue.push(f);
+      inp.value = "";
+      renderPdfList();
+    }
+    function clearPdfFiles() { pdfQueue = []; lastPdfBytes = null; renderPdfList(); }
+    function movePdfItem(i, dir) {
+      const tIdx = i + dir;
+      if (tIdx < 0 || tIdx >= pdfQueue.length) return;
+      [pdfQueue[i], pdfQueue[tIdx]] = [pdfQueue[tIdx], pdfQueue[i]];
+      renderPdfList();
+    }
+    function removePdfItem(i) { pdfQueue.splice(i, 1); renderPdfList(); }
+    function renderPdfList() {
+      const ul = document.getElementById("pdfFileList");
+      ul.textContent = "";
+      pdfQueue.forEach((f, i) => {
+        const li = document.createElement("li");
+        const sp = document.createElement("span"); sp.textContent = `${i + 1}. ${f.name}`;
+        const ctrl = document.createElement("span");
+        const u = document.createElement("button"); u.className = "btn sm"; u.textContent = "↑"; u.onclick = () => movePdfItem(i, -1);
+        const d = document.createElement("button"); d.className = "btn sm"; d.textContent = "↓"; d.onclick = () => movePdfItem(i, 1);
+        const x = document.createElement("button"); x.className = "btn danger sm"; x.textContent = "✕"; x.onclick = () => removePdfItem(i);
+        ctrl.append(u, d, x); li.append(sp, ctrl); ul.appendChild(li);
+      });
+    }
+
+    async function buildPdf() {
+      if (!pdfQueue.length) return alert("Add at least one Image or PDF.");
+      try {
+        const out = await PDFLib.PDFDocument.create();
+        const q = Math.max(0.3, Math.min(0.95, (+document.getElementById("pdfJpegQ").value || 75) / 100));
+        for (const f of pdfQueue) {
+          if (f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf")) {
+            const bytes = await f.arrayBuffer();
+            const src = await PDFLib.PDFDocument.load(bytes);
+            const copied = await out.copyPages(src, src.getPageIndices());
+            copied.forEach((p) => out.addPage(p));
+          } else {
+            const img = await loadImageFromBlob(f);
+            const c = document.createElement("canvas");
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            c.getContext("2d").drawImage(img, 0, 0);
+            const jpgBytes = dataUrlToBytes(c.toDataURL("image/jpeg", q));
+            const emb = await out.embedJpg(jpgBytes);
+            const page = out.addPage([595, 842]);
+            const scale = Math.min(595 / emb.width, 842 / emb.height);
+            const w = emb.width * scale, h = emb.height * scale;
+            page.drawImage(emb, { x: (595 - w) / 2, y: (842 - h) / 2, width: w, height: h });
+          }
+        }
+        lastPdfBytes = await out.save();
+        document.getElementById("pdfMeta").textContent = `${out.getPageCount()} pages | ${(lastPdfBytes.length / 1024).toFixed(1)} KB`;
+      } catch (e) {
+        alert("PDF Error: " + e.message);
+      }
+    }
+    function savePdf() { if (lastPdfBytes) downloadBytes(lastPdfBytes, "Combined_Documents.pdf", "application/pdf"); }
+
+    function parsePageRanges(str, total) {
+      if (!str.trim()) return Array.from({ length: total }, (_, i) => i);
+      const set = new Set();
+      for (const part of str.split(",")) {
+        const s = part.trim();
+        if (!s) continue;
+        if (s.includes("-")) {
+          const [a, b] = s.split("-").map((n) => parseInt(n.trim(), 10));
+          if (!isNaN(a) && !isNaN(b)) {
+            for (let p = Math.max(1, a); p <= Math.min(total, b); p++) set.add(p - 1);
+          }
+        } else {
+          const p = parseInt(s, 10);
+          if (!isNaN(p) && p >= 1 && p <= total) set.add(p - 1);
+        }
+      }
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function onPdfToJpgSelected(inp) {
+      if (!inp.files[0]) return;
+      pdfToJpgFile = inp.files[0];
+      document.getElementById("pdfToJpgInfo").textContent = pdfToJpgFile.name;
+      inp.value = "";
+    }
+
+    async function runPdfToJpg() {
+      if (!pdfToJpgFile) return alert("Select a PDF first.");
+      try {
+        const data = await pdfToJpgFile.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data }).promise;
+        const indices = parsePageRanges(document.getElementById("p2jRange").value, pdf.numPages);
+        if (!indices.length) return alert("Invalid page range.");
+        const targetKb = Math.max(15, +document.getElementById("p2jKb").value || 150);
+        const scale = Math.max(1, Math.min(3, +document.getElementById("p2jScale").value || 2));
+
+        const results = [];
+        for (const idx of indices) {
+          const page = await pdf.getPage(idx + 1);
+          const vp = page.getViewport({ scale });
+          const c = document.createElement("canvas");
+          c.width = vp.width; c.height = vp.height;
+          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+          results.push({ name: `page_${idx + 1}.jpg`, bytes: compressCanvasToKb(c, targetKb, 0, 200) });
+        }
+
+        if (results.length === 1) {
+          downloadBytes(results[0].bytes, results[0].name, "image/jpeg");
+        } else {
+          const zip = new JSZip();
+          const usedNames = new Set();
+          results.forEach((r) => zip.file(getUniqueZipName(r.name, usedNames), r.bytes));
+          downloadBytes(await zip.generateAsync({ type: "uint8array" }), "PDF_Pages_JPG.zip", "application/zip");
+        }
+      } catch (e) {
+        alert("Error: " + e.message);
+      }
+    }
+
+    function onPdfSplitSelected(inp) {
+      if (!inp.files[0]) return;
+      pdfSplitFile = inp.files[0];
+      document.getElementById("splitPathInfo").textContent = pdfSplitFile.name;
+      inp.value = "";
+    }
+
+    async function runExtractPdf() {
+      if (!pdfSplitFile) return alert("Select a PDF first.");
+      try {
+        const src = await PDFLib.PDFDocument.load(await pdfSplitFile.arrayBuffer());
+        const indices = parsePageRanges(document.getElementById("splitRange").value, src.getPageCount());
+        if (!indices.length) return alert("Invalid page range.");
+        const out = await PDFLib.PDFDocument.create();
+        const pages = await out.copyPages(src, indices);
+        pages.forEach((p) => out.addPage(p));
+        downloadBytes(await out.save(), "Extracted_Pages.pdf", "application/pdf");
+      } catch (e) {
+        alert("Error: " + e.message);
+      }
+    }
+
+    // TAB 4: STRICT JPG, AGE, CGPA, DOCUMENTS KIT
+    function onStrictJpgSelected(inp) {
+      strictJpgFiles = Array.from(inp.files || []);
+      document.getElementById("strictJpgInfo").textContent = strictJpgFiles.length
+        ? `${strictJpgFiles.length}: ${strictJpgFiles.map((f) => f.name).join(", ")}` : "-";
+      inp.value = "";
+    }
+
+    async function runStrictJpg() {
+      if (!strictJpgFiles.length) return alert("Select at least one image.");
+      const targetKb = Math.max(10, +document.getElementById("strictKb").value || 100);
+      const outList = [];
+      for (const f of strictJpgFiles) {
+        const img = await loadImageFromBlob(f);
+        const c = document.createElement("canvas");
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const cx = c.getContext("2d");
+        cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, c.width, c.height);
+        cx.drawImage(img, 0, 0);
+        const base = f.name.replace(/\.[^.]+$/, "").replace(/[^A-Za-z0-9_-]+/g, "_").slice(0, 25) || "image";
+        outList.push({ name: `${base}.jpg`, bytes: compressCanvasToKb(c, targetKb, 0, 200) });
+      }
+      if (outList.length === 1) {
+        downloadBytes(outList[0].bytes, outList[0].name, "image/jpeg");
+      } else {
+        const zip = new JSZip();
+        const usedNames = new Set();
+        outList.forEach((o) => zip.file(getUniqueZipName(o.name, usedNames), o.bytes));
+        downloadBytes(await zip.generateAsync({ type: "uint8array" }), "Strict_JPG_Cleaned.zip", "application/zip");
+      }
+    }
+
+    function calcAge() {
+      const dob = parseDDMMYYYY(document.getElementById("dobInput").value);
+      const cut = parseDDMMYYYY(document.getElementById("cutoffInput").value);
+      if (!dob || !cut) return alert(t("errBadDate"));
+      if (cut < dob) return alert(t("errCutBeforeDob"));
+      let y = cut.getFullYear() - dob.getFullYear(), m = cut.getMonth() - dob.getMonth(), d = cut.getDate() - dob.getDate();
+      if (d < 0) { m -= 1; d += new Date(cut.getFullYear(), cut.getMonth(), 0).getDate(); }
+      if (m < 0) { y -= 1; m += 12; }
+      document.getElementById("ageResult").textContent = t("ageFmt")(y, m, d);
+    }
+
+    function calcCgpa() {
+      const cgpa = parseFloat(document.getElementById("cgpaInput").value);
+      const mult = parseFloat(document.getElementById("cgpaMult").value);
+      if (isNaN(cgpa) || isNaN(mult) || cgpa <= 0 || cgpa > 10) return;
+      document.getElementById("cgpaResult").textContent = t("cgpaFmt")(Math.min(100, cgpa * mult).toFixed(2));
+    }
+
+    async function onKitExtraSelected(inp) {
+      for (const f of inp.files) {
+        const thumbUrl = f.type.startsWith("image/") ? URL.createObjectURL(f) : "";
+        kitExtraItems.push({ file: f, name: f.name, thumbUrl, checked: true });
+      }
+      inp.value = "";
+      renderKitGrid("kitInlineGrid");
+    }
+
+    function collectAllKitEntries() {
+      const entries = [];
+      if (lastPhotoBytes) {
+        let fn = (document.getElementById("saveFileName").value || "document").trim().replace(/[<>:"/\\|?*]+/g, "_");
+        if (!/\.jpe?g$/i.test(fn)) fn += ".jpg";
+        entries.push({ key: "photo", type: "gen", name: fn, bytes: lastPhotoBytes, thumbUrl: lastPhotoUrl, checked: kitGenChecked.photo });
+      }
+      if (lastSheetPdfBytes) entries.push({ key: "sheet", type: "gen", name: "Passport_Print_Sheet.pdf", bytes: lastSheetPdfBytes, thumbUrl: lastSheetPrevUrl, checked: kitGenChecked.sheet });
+      if (lastIdPdfBytes) entries.push({ key: "idcard", type: "gen", name: "ID_Card_Print_Sheet.pdf", bytes: lastIdPdfBytes, thumbUrl: lastIdPrevUrl, checked: kitGenChecked.idcard });
+      if (lastPdfBytes) entries.push({ key: "pdf", type: "gen", name: "Combined_Documents.pdf", bytes: lastPdfBytes, thumbUrl: "", checked: kitGenChecked.pdf });
+      kitExtraItems.forEach((it, idx) => entries.push({ key: "extra_" + idx, extraIdx: idx, type: "extra", name: it.name, file: it.file, thumbUrl: it.thumbUrl, checked: it.checked }));
+      return entries;
+    }
+
+    function renderKitGrid(id) {
+      const grid = document.getElementById(id);
+      if (!grid) return;
+      grid.textContent = "";
+      const entries = collectAllKitEntries();
+      if (!entries.length) {
+        const d = document.createElement("div"); d.className = "meta"; d.style.gridColumn = "1 / -1";
+        d.textContent = t("kitEmpty"); grid.appendChild(d); return;
+      }
+      entries.forEach((e) => {
+        const card = document.createElement("div"); card.className = "kit-card";
+        const top = document.createElement("div"); top.className = "kit-card-top";
+        const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = e.checked;
+        cb.onchange = () => { if (e.type === "gen") kitGenChecked[e.key] = cb.checked; else kitExtraItems[e.extraIdx].checked = cb.checked; };
+        top.appendChild(cb);
+        if (e.type === "extra") {
+          const rm = document.createElement("button"); rm.className = "btn danger sm"; rm.textContent = "✕";
+          rm.onclick = () => {
+            if (kitExtraItems[e.extraIdx].thumbUrl) URL.revokeObjectURL(kitExtraItems[e.extraIdx].thumbUrl);
+            kitExtraItems.splice(e.extraIdx, 1);
+            renderKitGrid("kitInlineGrid");
+            renderKitGrid("kitModalGrid");
+          };
+          top.appendChild(rm);
+        }
+        const th = document.createElement("div"); th.className = "kit-thumb";
+        if (e.thumbUrl) { const im = document.createElement("img"); im.src = e.thumbUrl; th.appendChild(im); }
+        else { th.textContent = e.name.toLowerCase().endsWith(".pdf") ? "PDF" : "FILE"; }
+        const nm = document.createElement("div"); nm.className = "kit-name"; nm.textContent = e.name;
+        card.append(top, th, nm); grid.appendChild(card);
+      });
+    }
+
+    function openKitPreviewModal() {
+      if (!collectAllKitEntries().length) return alert(t("kitEmpty"));
+      renderKitGrid("kitModalGrid");
+      document.getElementById("kitPreviewModal").classList.remove("hidden");
+    }
+    function closeKitModal() { document.getElementById("kitPreviewModal").classList.add("hidden"); renderKitGrid("kitInlineGrid"); }
+
+    async function confirmExportKitZip() {
+      const sel = collectAllKitEntries().filter((e) => e.checked);
+      if (!sel.length) return alert(t("kitEmpty"));
+      const zip = new JSZip();
+      const usedNames = new Set();
+      for (const e of sel) {
+        const safeName = getUniqueZipName(e.name, usedNames);
+        if (e.type === "gen") zip.file(safeName, e.bytes);
+        else zip.file(safeName, await e.file.arrayBuffer());
+      }
+      const zBytes = await zip.generateAsync({ type: "uint8array" });
+      closeKitModal();
+      downloadBytes(zBytes, "Documents_Kit_2026.zip", "application/zip");
+    }
+
+    // RESET FUNCTIONS (with URL.revokeObjectURL memory cleanup)
+    function resetPhotoSection() {
+      if (lastPhotoUrl) { URL.revokeObjectURL(lastPhotoUrl); lastPhotoUrl = ""; }
+      srcImg = null; srcFile = null; nobgImg = null; useAiBg = false;
+      srcName = ""; rotateDeg = 0; cropNorm = null; lastPhotoBytes = null; lastPhotoStats = null;
+      cropCanvas.style.display = "none";
+      document.getElementById("canvasPlaceholder").style.display = "inline";
+      document.getElementById("srcInfo").textContent = "-";
+      document.getElementById("outMeta").textContent = "-";
+      document.getElementById("nameText").value = "";
+      document.getElementById("dateText").value = "";
+      document.getElementById("bgMode").value = "white"; toggleCustomBg();
+      document.getElementById("presetSelect").value = "MPSC_PHOTO"; applyPreset(false);
+      setPreviewPlaceholder("previewBox"); updateValidator();
+    }
+    function resetPassportSheet() {
+      if (lastSheetPrevUrl) { URL.revokeObjectURL(lastSheetPrevUrl); lastSheetPrevUrl = ""; }
+      sheetImg = null; lastSheetJpgBytes = null; lastSheetPdfBytes = null;
+      document.getElementById("sheetPhotoInfo").textContent = t("sheetPhotoDefault");
+      document.getElementById("sheetPhotoPreset").value = "IN_PASS"; applySheetPhotoPreset();
+      document.getElementById("sheetPaper").value = "4x6"; toggleCustomPaper();
+      document.getElementById("sheetCopies").value = 8; document.getElementById("sheetDpi").value = 300;
+      document.getElementById("sheetGap").value = 28; document.getElementById("sheetMargin").value = 55;
+      document.getElementById("sheetMeta").textContent = "-"; setPreviewPlaceholder("sheetPreviewBox");
+    }
+    function resetIdCard() {
+      if (lastIdPrevUrl) { URL.revokeObjectURL(lastIdPrevUrl); lastIdPrevUrl = ""; }
+      idFrontImg = null; idBackImg = null; lastIdJpgBytes = null; lastIdPdfBytes = null;
+      document.getElementById("idFrontInfo").textContent = "-"; document.getElementById("idBackInfo").textContent = "-";
+      document.getElementById("idPaper").value = "A4"; document.getElementById("idLayout").value = "side";
+      document.getElementById("idDpi").value = 300; document.getElementById("idWMm").value = 85.6;
+      document.getElementById("idHMm").value = 54.0; document.getElementById("idGapMm").value = 8.0;
+      document.getElementById("idMeta").textContent = "-"; setPreviewPlaceholder("idPreviewBox");
+    }
+    function resetPdfMerger() { clearPdfFiles(); document.getElementById("pdfJpegQ").value = 75; document.getElementById("pdfMeta").textContent = "-"; }
+    function resetPdfToJpg() { pdfToJpgFile = null; document.getElementById("pdfToJpgInfo").textContent = "-"; document.getElementById("p2jRange").value = ""; document.getElementById("p2jKb").value = 150; document.getElementById("p2jScale").value = 2; }
+    function resetSplitPdf() { pdfSplitFile = null; document.getElementById("splitPathInfo").textContent = "-"; document.getElementById("splitRange").value = ""; }
+    function resetStrictJpg() { strictJpgFiles = []; document.getElementById("strictJpgInfo").textContent = "-"; document.getElementById("strictKb").value = 100; }
+    function resetAgeCalc() { document.getElementById("dobInput").value = ""; document.getElementById("cutoffInput").value = getTodayDDMMYYYY(); document.getElementById("ageResult").textContent = "-"; }
+    function resetCgpa() { document.getElementById("cgpaInput").value = ""; document.getElementById("cgpaMult").value = 9.5; document.getElementById("cgpaResult").textContent = "-"; }
+    function resetDocsKit() {
+      kitExtraItems.forEach((it) => { if (it.thumbUrl) URL.revokeObjectURL(it.thumbUrl); });
+      kitExtraItems = [];
+      kitGenChecked = { photo: true, sheet: true, idcard: true, pdf: true };
+      renderKitGrid("kitInlineGrid");
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      setLang(currentLang);
+      applyPreset(false);
+      document.getElementById("cutoffInput").value = getTodayDDMMYYYY();
+
+      const dz = document.getElementById("dropZone");
+      ["dragenter", "dragover"].forEach((e) => dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.add("dragover"); }));
+      ["dragleave", "drop"].forEach((e) => dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.remove("dragover"); }));
+      dz.addEventListener("drop", (ev) => { if (ev.dataTransfer.files[0]) handlePhotoFile(ev.dataTransfer.files[0]); });
+
+      const getPos = (ev) => {
+        const pt = ev.touches ? ev.touches[0] : ev;
+        const r = cropCanvas.getBoundingClientRect();
+        return {
+          x: Math.max(0, Math.min(cropCanvas.width, (pt.clientX - r.left) * (cropCanvas.width / r.width))),
+          y: Math.max(0, Math.min(cropCanvas.height, (pt.clientY - r.top) * (cropCanvas.height / r.height))),
+        };
+      };
+      const onStart = (ev) => { if (!srcImg) return; const p = getPos(ev); startX = endX = p.x; startY = endY = p.y; isDrawing = true; };
+      const onMove = (ev) => { if (!isDrawing) return; const p = getPos(ev); endX = p.x; endY = p.y; drawInteractiveCanvas(); };
+      const onEnd = () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        const x1 = Math.min(startX, endX), y1 = Math.min(startY, endY), x2 = Math.max(startX, endX), y2 = Math.max(startY, endY);
+        if (x2 - x1 > 12 && y2 - y1 > 12) {
+          cropNorm = [x1 / cropCanvas.width, y1 / cropCanvas.height, x2 / cropCanvas.width, y2 / cropCanvas.height];
+          runPhotoProcess();
+        }
+      };
+
+      cropCanvas.addEventListener("mousedown", onStart);
+      cropCanvas.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onEnd);
+      cropCanvas.addEventListener("touchstart", onStart, { passive: true });
+      cropCanvas.addEventListener("touchmove", onMove, { passive: true });
+      window.addEventListener("touchend", onEnd);
+    });
+  </script>
+</body>
+</html>
