@@ -111,5 +111,20 @@ GovDoc-Studio-Pro/
 
 ---
 
+## 🙏 Credits & AI Models
+
+GovDoc Studio Pro uses the following open-source AI models and libraries for offline/client-side background removal:
+
+* **Desktop App (Windows EXE):**
+  * **[rembg](https://github.com/danielgatis/rembg)** by Daniel Gatis — Python background removal tool.
+  * **[U²-Net (`u2net.onnx`)](https://github.com/xuebinqin/U-2-Net)** by Xuebin Qin et al. — Deep learning model for salient object detection and background removal.
+  * **[ONNX Runtime](https://github.com/microsoft/onnxruntime)** by Microsoft — High-performance local AI inference engine.
+
+* **Web App (Browser / Mobile):**
+  * **[@imgly/background-removal](https://github.com/imgly/background-removal-js)** by IMG.LY — Client-side, privacy-first AI background removal running directly in the browser.
+
+* **Core Document & PDF Libraries:**
+  * [PyWebView](https://github.com/r0x0r/pywebview), [Pillow](https://python-pillow.org/), [PyMuPDF](https://pymupdf.readthedocs.io/), [jsPDF](https://github.com/parallax/jsPDF), [pdf-lib](https://pdf-lib.js.org/), [PDF.js](https://mozilla.github.io/pdf.js/), and [JSZip](https://stuk.github.io/jszip/).
+
 ## 📜 License
 This project is open-source and available under the terms of the included [LICENSE](LICENSE) file.
