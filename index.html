@@ -147,10 +147,18 @@
       width: min(760px, 96vw); max-height: 88vh; overflow-y: auto;
       background: var(--surface); border: var(--border); box-shadow: 6px 6px 0 #141414; padding: 16px;
     }
+    .modal-card.compact { width: min(460px, 94vw); }
     .modal-card h3 {
       margin: 0 0 10px 0; font-size: 16px; font-weight: 900;
       border-bottom: 2px solid #141414; padding-bottom: 6px;
     }
+    .modal-note {
+      background: #FFF3B0; border: 2px solid #141414; padding: 8px 10px;
+      font-size: 12.5px; font-weight: 700; margin-bottom: 12px; line-height: 1.45;
+    }
+    .prog-track { width: 100%; height: 22px; border: 2.5px solid #141414; background: #FFF; overflow: hidden; }
+    .prog-fill { width: 0%; height: 100%; background: var(--accent-2); transition: width 0.2s ease; }
+    .prog-stats { margin-top: 8px; font-size: 13px; font-weight: 900; text-align: right; }
 
     .kit-grid {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
@@ -244,6 +252,18 @@
     </div>
   </div>
 
+  <!-- AI Background Removal Progress Modal -->
+  <div id="aiBgModal" class="modal-backdrop hidden">
+    <div class="modal-card compact">
+      <h3 data-i18n="aiDlTitle">AI Background Removal...</h3>
+      <div class="modal-note" data-i18n="aiDlNote">
+        Runs directly in your browser without uploading your photo. First-time use downloads a lightweight AI model (~40–80 MB) once and caches it.
+      </div>
+      <div class="prog-track"><div id="aiProgBar" class="prog-fill"></div></div>
+      <div id="aiProgStats" class="prog-stats">0%</div>
+    </div>
+  </div>
+
   <!-- Documents Kit Preview Modal -->
   <div id="kitPreviewModal" class="modal-backdrop hidden">
     <div class="modal-card">
@@ -276,6 +296,7 @@
       </div>
 
       <div class="btn-group">
+        <button class="btn purple" id="aiBgBtn" onclick="runAiBgRemove()" data-i18n="btnAiBg">Remove Background (AI)</button>
         <button class="btn" onclick="rotatePhoto(-90)">↺ 90°</button>
         <button class="btn" onclick="rotatePhoto(90)">↻ 90°</button>
         <button class="btn danger" onclick="resetCrop()" data-i18n="btnResetCrop">Reset Crop</button>
@@ -328,7 +349,7 @@
       <div class="row-3">
         <div>
           <label data-i18n="lblBgColor">Background</label>
-          <select id="bgMode" onchange="toggleCustomBg()">
+          <select id="bgMode" onchange="toggleCustomBg(); if(rotatedSourceCanvas) runPhotoProcess();">
             <option value="white" data-i18n="optWhite">White</option>
             <option value="lightblue" data-i18n="optLightBlue">Light Blue</option>
             <option value="passportblue" data-i18n="optPassBlue">Passport Blue</option>
@@ -338,7 +359,7 @@
         </div>
         <div id="customBgWrap" class="hidden">
           <label data-i18n="lblCustomColor">Pick Color</label>
-          <input type="color" id="customBgColor" value="#ffffff" />
+          <input type="color" id="customBgColor" value="#ffffff" onchange="if(rotatedSourceCanvas) runPhotoProcess();" />
         </div>
         <div>
           <label data-i18n="lblFilter">Filter</label>
@@ -674,6 +695,9 @@
       en: {
         appTitle: "GovDoc Studio Pro",
         offlineBadge: "100% PRIVATE",
+        aiDlTitle: "AI Background Removal...",
+        aiDlNote: "Runs directly in your browser without uploading your photo. First-time use downloads a lightweight AI model (~40–80 MB) once and caches it.",
+        aiDlErr: "AI Background Removal failed. Check internet connection or try a smaller photo: ",
         tabPhoto: "1. Photo & Sign",
         tabSheet: "2. Print Sheet & ID Card",
         tabPdf: "3. PDF Studio",
@@ -681,6 +705,8 @@
         hdrPhotoPanel: "Photo & Signature Editor",
         btnReset: "Reset",
         dropZone: "Tap to select photo or drag & drop here",
+        btnAiBg: "Remove Background (AI)",
+        btnAiBusy: "Processing AI...",
         btnResetCrop: "Reset Crop",
         lblPreset: "Exam Preset",
         lblTargetKb: "Target Size (KB)",
@@ -781,6 +807,9 @@
       hi: {
         appTitle: "गवर्नमेंट डॉक स्टूडियो प्रो",
         offlineBadge: "100% प्राइवेट",
+        aiDlTitle: "AI बैकग्राउंड रिमूवल जारी है...",
+        aiDlNote: "यह सीधे आपके ब्राउज़र में चलता है (फोटो अपलोड नहीं होता)। पहली बार उपयोग करने पर छोटा AI मॉडल (~40–80 MB) एक बार डाउनलोड होकर सेव हो जाता है।",
+        aiDlErr: "AI बैकग्राउंड रिमूवल विफल रहा। इंटरनेट जांचें या छोटा फोटो चुनें: ",
         tabPhoto: "1. फोटो और हस्ताक्षर",
         tabSheet: "2. प्रिंट शीट और आईडी कार्ड",
         tabPdf: "3. पीडीएफ स्टूडियो",
@@ -788,6 +817,8 @@
         hdrPhotoPanel: "फोटो और हस्ताक्षर एडिटर",
         btnReset: "रीसेट",
         dropZone: "फोटो चुनने के लिए टैप करें या यहाँ छोड़ें",
+        btnAiBg: "बैकग्राउंड हटाएं (AI)",
+        btnAiBusy: "AI प्रोसेस जारी है...",
         btnResetCrop: "क्रॉप रीसेट करें",
         lblPreset: "परीक्षा प्रीसेट",
         lblTargetKb: "लक्ष्य साइज (KB)",
@@ -888,6 +919,9 @@
       mr: {
         appTitle: "गव्हर्नमेंट डॉक स्टुडिओ प्रो",
         offlineBadge: "100% प्रायव्हेट",
+        aiDlTitle: "AI बॅकग्राउंड रिमूव्हल चालू आहे...",
+        aiDlNote: "हे थेट तुमच्या ब्राउझरमध्ये चालते (फोटो कुठेही अपलोड होत नाही). पहिल्यांदा वापरताना छोटे AI मॉडेल (~40–80 MB) एकदाच डाउनलोड होऊन सेव्ह होते.",
+        aiDlErr: "AI बॅकग्राउंड काढता आले नाही. इंटरनेट तपासा किंवा लहान फोटो वापरा: ",
         tabPhoto: "१. फोटो आणि सही",
         tabSheet: "२. प्रिंट शीट आणि आयडी कार्ड",
         tabPdf: "३. पीडीएफ स्टुडिओ",
@@ -895,6 +929,8 @@
         hdrPhotoPanel: "फोटो आणि सही एडिटर",
         btnReset: "रीसेट",
         dropZone: "फोटो निवडण्यासाठी येथे टॅप करा",
+        btnAiBg: "बॅकग्राउंड काढा (AI)",
+        btnAiBusy: "AI प्रोसेस चालू आहे...",
         btnResetCrop: "क्रॉप रीसेट करा",
         lblPreset: "परीक्षा प्रीसेट",
         lblTargetKb: "अपेक्षित साईज (KB)",
@@ -996,9 +1032,11 @@
 
     // STATE
     let currentLang = (() => { try { return localStorage.getItem("govdoc_lang") || "mr"; } catch { return "mr"; } })();
-    let srcImage = null, srcFileName = "", srcFileKb = 0;
+    let srcFileBlob = null, srcImage = null, nobgImage = null, useAiBg = false;
+    let srcFileName = "", srcFileKb = 0;
     let rotateDeg = 0, cropNorm = null;
     let lastPhotoBlob = null, lastPhotoUrl = "", lastPhotoStats = null;
+    let imglyRemoveBgFn = null;
 
     let sheetPhotoImg = null, sheetPhotoName = "";
     let lastSheetJpgBlob = null, lastSheetPdfBlob = null, lastSheetPrevUrl = "";
@@ -1210,7 +1248,7 @@
     }
     function markSheetManual() { document.getElementById("sheetPhotoPreset").value = "MANUAL"; }
 
-    // TAB 1: PHOTO LOADING & TOUCH CROP
+    // TAB 1: PHOTO LOADING, AI BG REMOVAL & TOUCH CROP
     function setupDragDrop() {
       const dz = document.getElementById("dropZone");
       ["dragenter", "dragover"].forEach((e) => dz.addEventListener(e, (ev) => { ev.preventDefault(); dz.classList.add("dragover"); }));
@@ -1229,10 +1267,13 @@
     async function handlePhotoFile(file) {
       try {
         srcImage = await loadImageFromFile(file);
+        srcFileBlob = file;
       } catch {
         alert(t("errBadImg"));
         return;
       }
+      nobgImage = null;
+      useAiBg = false;
       srcFileName = file.name || "photo.jpg";
       srcFileKb = +(file.size / 1024).toFixed(2);
       rotateDeg = 0;
@@ -1251,19 +1292,61 @@
       runPhotoProcess();
     }
 
+    async function runAiBgRemove() {
+      if (!srcFileBlob) return;
+      const btn = document.getElementById("aiBgBtn");
+      const modal = document.getElementById("aiBgModal");
+      const bar = document.getElementById("aiProgBar");
+      const stats = document.getElementById("aiProgStats");
+
+      btn.disabled = true;
+      btn.textContent = t("btnAiBusy");
+      bar.style.width = "10%";
+      stats.textContent = "Loading AI engine...";
+      modal.classList.remove("hidden");
+
+      try {
+        if (!imglyRemoveBgFn) {
+          const mod = await import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm");
+          imglyRemoveBgFn = mod.removeBackground || mod.default;
+        }
+        const outBlob = await imglyRemoveBgFn(srcFileBlob, {
+          progress: (key, current, total) => {
+            if (total > 0) {
+              const pct = Math.min(100, Math.round((current / total) * 100));
+              bar.style.width = pct + "%";
+              stats.textContent = `${pct}%`;
+            }
+          },
+        });
+        nobgImage = await loadImageFromBlob(outBlob);
+        useAiBg = true;
+        buildRotatedCanvas();
+        await runPhotoProcess();
+      } catch (err) {
+        alert(t("aiDlErr") + (err && err.message ? err.message : String(err)));
+      } finally {
+        modal.classList.add("hidden");
+        btn.disabled = false;
+        btn.textContent = t("btnAiBg");
+      }
+    }
+
     function buildRotatedCanvas() {
-      if (!srcImage) return;
+      const activeImg = (useAiBg && nobgImage) ? nobgImage : srcImage;
+      if (!activeImg) return;
       const rad = (rotateDeg * Math.PI) / 180;
       const swap = rotateDeg === 90 || rotateDeg === 270;
-      const rw = swap ? srcImage.height : srcImage.width;
-      const rh = swap ? srcImage.width : srcImage.height;
+      const rw = swap ? activeImg.height : activeImg.width;
+      const rh = swap ? activeImg.width : activeImg.height;
 
       const c = document.createElement("canvas");
       c.width = rw; c.height = rh;
       const cctx = c.getContext("2d");
+      cctx.clearRect(0, 0, rw, rh);
       cctx.translate(rw / 2, rh / 2);
       cctx.rotate(rad);
-      cctx.drawImage(srcImage, -srcImage.width / 2, -srcImage.height / 2);
+      cctx.drawImage(activeImg, -activeImg.width / 2, -activeImg.height / 2);
       rotatedSourceCanvas = c;
 
       document.getElementById("srcInfo").textContent = `${srcFileName} | ${rw}×${rh} px | ${srcFileKb} KB`;
@@ -1813,7 +1896,6 @@
           const c = document.createElement("canvas");
           c.width = vp.width; c.height = vp.height;
           const cctx = c.getContext("2d");
-          // Fill white background before rendering so transparent PDFs don't turn black in JPEG
           cctx.fillStyle = "#ffffff";
           cctx.fillRect(0, 0, c.width, c.height);
           await page.render({ canvasContext: cctx, viewport: vp }).promise;
@@ -2033,7 +2115,8 @@
     // RESET FUNCTIONS (with Object URL cleanup)
     function resetPhotoSection() {
       if (lastPhotoUrl) { URL.revokeObjectURL(lastPhotoUrl); lastPhotoUrl = ""; }
-      srcImage = null; rotatedSourceCanvas = null; rotateDeg = 0; cropNorm = null;
+      srcFileBlob = null; srcImage = null; nobgImage = null; useAiBg = false;
+      rotatedSourceCanvas = null; rotateDeg = 0; cropNorm = null;
       lastPhotoBlob = null; lastPhotoStats = null;
       canvas.style.display = "none";
       ctx.clearRect(0, 0, canvas.width, canvas.height);
