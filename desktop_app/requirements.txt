@@ -1,5 +1,0 @@
-pywebview
-pillow
-pymupdf
-rembg
-onnxruntime
