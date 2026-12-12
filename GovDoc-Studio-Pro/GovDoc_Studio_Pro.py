@@ -8,6 +8,12 @@ import threading
 import urllib.request
 import zipfile
 
+# Prevent NoneType stdout/stderr crashes in PyInstaller --windowed mode
+if sys.stdout is None:
+    sys.stdout = io.StringIO()
+if sys.stderr is None:
+    sys.stderr = io.StringIO()
+
 # Portable AI models folder setup with safe fallback for read-only directories
 if getattr(sys, "frozen", False):
     BASE_DIR = os.path.dirname(sys.executable)
@@ -447,8 +453,8 @@ class Api:
                 return {"ok": False, "error": "Select a photo first."}
             try:
                 from rembg import new_session, remove as rembg_remove
-            except ImportError:
-                return {"ok": False, "error": "Install rembg first: pip install rembg onnxruntime"}
+            except ImportError as imp_err:
+                return {"ok": False, "error": f"AI module missing: {imp_err}"}
 
             if self._rembg_session is None:
                 self._rembg_session = new_session("u2net", providers=["CPUExecutionProvider"])
@@ -1981,7 +1987,6 @@ HTML_UI = r"""<!DOCTYPE html>
       presets = await window.pywebview.api.get_presets();
       applyPreset(false);
 
-      // Silently start downloading lightweight AI model at startup if not present
       const check = await window.pywebview.api.check_and_download_ai_model();
       if (check.status === "downloading") {
         pendingAiRun = false;
